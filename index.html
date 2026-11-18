@@ -150,7 +150,7 @@
       background: var(--bg-panel); border: 1px solid var(--border-color); border-left: 3px solid #C5A059;
       border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow-elevation); backdrop-filter: blur(10px);
     }
-    #recuperar-ficha h5 { margin: 0 0 4px; font-size: 13px; color: var(--text-primary); }
+    #recuperar-ficha h5 { margin: 0 0 4px; font-size: 13px; color: var(--text-main); }
     #recuperar-ficha p { margin: 0 0 10px; font-size: 11px; color: var(--text-muted); }
     #recuperar-ficha .fila-btn { display: flex; gap: 8px; }
     #recuperar-ficha button { flex: 1; font-size: 11.5px; padding: 7px 10px; border-radius: 8px; font-weight: 700; cursor: pointer; }
@@ -177,7 +177,7 @@
     .fila-precio .moneda { color: var(--text-muted); font-size: 11px; }
     .fila-precio input {
       width: 100%; padding: 5px 7px; border-radius: 7px; text-align: right;
-      border: 1px solid var(--border-color); background: var(--bg-panel); color: var(--text-primary); font-size: 12px;
+      border: 1px solid var(--border-color); background: var(--bg-panel); color: var(--text-main); font-size: 12px;
     }
     /* Modo paciente: solo el modelo, sin controles clínicos */
     body.modo-paciente #top-bar,
@@ -717,6 +717,16 @@
       font-weight: 700;
     }
     body.dark-mode .action-touch-btn.active { color: #2A1D18; }
+    /* Boca completa: el color dice el estado, igual que en los dientes */
+    .boca-ayuda { font-size: 11px; line-height: 1.4; color: var(--text-muted); margin: -2px 0 8px; }
+    .btn-boca { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 48px; }
+    .btn-boca .boca-nombre { display: inline-flex; align-items: center; gap: 6px; }
+    .btn-boca .boca-estado { font-size: 10px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; }
+    .btn-boca .boca-estado:empty { display: none; }
+    .btn-boca.active[data-estado="diagnosticado"] { background: #dc2626; border-color: #b91c1c; color: #fff; }
+    .btn-boca.active[data-estado="existente"] { background: #2563eb; border-color: #1d4ed8; color: #fff; }
+    .btn-boca.active[data-estado="realizado"] { background: #16a34a; border-color: #15803d; color: #fff; }
+    body.dark-mode .btn-boca.active[data-estado] { color: #fff; }
     .perio-site-card { background: var(--bg-input); border-color: var(--border-color); }
     .bop-toggle-btn { background: var(--bg-input); border-color: var(--border-color); color: var(--text-main); }
     .bop-toggle-btn:hover { border-color: var(--oro); }
@@ -1010,6 +1020,14 @@
         <button class="action-touch-btn" id="btn-sellante" onclick="setGeneralCondition('sellante')">🛡️ Sellante</button>
       </div>
       <button class="action-touch-btn" id="btn-clear-piece" onclick="clearGeneralRecord()" style="width:100%; margin-top:8px; background:rgba(239,68,68,0.12); border-color:#ef4444; color:#ef4444;">🗑️ Borrar Pieza</button>
+
+      <div class="section-lbl" style="margin-top:16px;">🪥 Boca completa</div>
+      <p class="boca-ayuda">No dependen de la pieza elegida. Se marcan con el estado de arriba (Requerido, Previo o Realizado); otro clic lo quita.</p>
+      <div class="grid-2col boca-grid">
+        <button class="action-touch-btn btn-boca" id="btn-boca-profilaxis" onclick="marcarBoca('profilaxis')"><span class="boca-nombre">🪥 Limpieza (profilaxis)</span><span class="boca-estado"></span></button>
+        <button class="action-touch-btn btn-boca" id="btn-boca-destartraje" onclick="marcarBoca('destartraje')"><span class="boca-nombre">🦷 Destartraje</span><span class="boca-estado"></span></button>
+        <button class="action-touch-btn btn-boca" id="btn-boca-blanqueamiento" onclick="marcarBoca('blanqueamiento')" style="grid-column:1 / -1;"><span class="boca-nombre">✨ Blanqueamiento · arcada<span id="boca-arcada">inferior</span></span><span class="boca-estado"></span></button>
+      </div>
     </div>
 
     <!-- 2. Cirugía Oral -->
@@ -1034,15 +1052,22 @@
 
     <div id="panel-endo" style="display: none;">
       <div class="section-lbl" id="endo-molar-sup-lbl">Conductos — Molar Superior</div>
-      <div class="grid-3col" id="endo-molar-sup">
-        <button class="action-touch-btn" id="btn-canal-mv" onclick="toggleCanal('mv')">MV</button>
-        <button class="action-touch-btn" id="btn-canal-dv" onclick="toggleCanal('dv')">DV</button>
-        <button class="action-touch-btn" id="btn-canal-p" onclick="toggleCanal('p')">P</button>
+      <div class="grid-3col" id="endo-molar-sup" style="grid-template-columns: repeat(4, 1fr);">
+        <button class="action-touch-btn" id="btn-canal-mv" onclick="toggleCanal('mv')" title="Mesiovestibular">MV</button>
+        <button class="action-touch-btn" id="btn-canal-mv2" onclick="toggleCanal('mv2')" title="Segundo mesiovestibular (mesiopalatino)">MV2</button>
+        <button class="action-touch-btn" id="btn-canal-dv" onclick="toggleCanal('dv')" title="Distovestibular">DV</button>
+        <button class="action-touch-btn" id="btn-canal-p" onclick="toggleCanal('p')" title="Palatino">P</button>
       </div>
       <div class="section-lbl" id="endo-molar-inf-lbl">Conductos — Molar Inferior</div>
-      <div class="grid-2col" id="endo-molar-inf">
-        <button class="action-touch-btn" id="btn-canal-mesial" onclick="toggleCanal('mesial')">Mesial</button>
-        <button class="action-touch-btn" id="btn-canal-distal" onclick="toggleCanal('distal')">Distal</button>
+      <div class="grid-3col" id="endo-molar-inf">
+        <button class="action-touch-btn" id="btn-canal-inf-mv" onclick="toggleCanal('mv')" title="Mesiovestibular">MV</button>
+        <button class="action-touch-btn" id="btn-canal-inf-ml" onclick="toggleCanal('ml')" title="Mesiolingual">ML</button>
+        <button class="action-touch-btn" id="btn-canal-distal" onclick="toggleCanal('distal')" title="Distal">D</button>
+      </div>
+      <div class="section-lbl" id="endo-premolar-sup-lbl">Conductos — Premolar Superior</div>
+      <div class="grid-2col" id="endo-premolar-sup">
+        <button class="action-touch-btn" id="btn-canal-pm-v" onclick="toggleCanal('v')" title="Vestibular">V</button>
+        <button class="action-touch-btn" id="btn-canal-pm-p" onclick="toggleCanal('p')" title="Palatino">P</button>
       </div>
       <div class="section-lbl" id="endo-unico-lbl">Conducto Único</div>
       <button class="action-touch-btn" id="btn-canal-unico" style="width:100%;" onclick="toggleCanal('unico')">🦷 Conducto Único</button>
@@ -1127,6 +1152,7 @@
       <button class="action-touch-btn" id="btn-material-fija" onclick="cycleMaterial()" style="width:100%; margin-top:8px;">🧱 Material: <b id="lbl-material-fija">Sin especificar</b></button>
       <div class="section-lbl">Puente Dental 3D</div>
       <button class="action-touch-btn" id="btn-bridge-action" style="width:100%; background:#d97706; color:#fff;" onclick="handleBridgeButton()">🌉 Trazar Puente desde Pieza</button>
+      <button class="action-touch-btn" id="btn-bridge-borrar" onclick="borrarPuente()" style="width:100%; margin-top:8px; background:rgba(239,68,68,0.12); border-color:#ef4444; color:#ef4444;">🗑️ Borrar puente de esta pieza</button>
       <button class="action-touch-btn" id="btn-lab-order" style="width:100%; margin-top:8px; background:#7c3aed; border-color:#8b5cf6; color:#fff;" onclick="openLabOrderModal()">🧾 Generar Orden de Laboratorio</button>
     </div>
 
@@ -1137,7 +1163,8 @@
         <button class="action-touch-btn" id="btn-rem-total" onclick="setArchRemovableType('total')">🦷 Total</button>
         <button class="action-touch-btn" id="btn-rem-esquelt" onclick="setArchRemovableType('esqueletica')">🔩 Esquelética</button>
         <button class="action-touch-btn" id="btn-rem-flex" onclick="setArchRemovableType('flexible')">🌸 Valplast</button>
-        <button class="action-touch-btn" id="btn-rem-ninguna" onclick="setArchRemovableType(null)">❌ Retirar</button>
+        <button class="action-touch-btn" id="btn-rem-acril" onclick="setArchRemovableType('acrilica')" title="Prótesis parcial removible de acrílico">📐 Parcial acrílica</button>
+        <button class="action-touch-btn" id="btn-rem-ninguna" onclick="setArchRemovableType(null)" style="grid-column:1 / -1;">❌ Retirar</button>
       </div>
       <button class="action-touch-btn" id="btn-rem-gancho" style="width:100%;" onclick="toggleRemovableRetainer()">🧲 Gancho Cromo-Cobalto</button>
       <button class="action-touch-btn" id="btn-material-removible" onclick="cycleMaterialRemovible()" style="width:100%; margin-top:8px;">🧱 Material: <b id="lbl-material-removible">Sin especificar</b></button>
@@ -1229,16 +1256,22 @@
       <div class="grid-2col">
         <button class="action-touch-btn" id="btn-brk-metal" onclick="setOrthoPiece('metal')">🔩 Brk Metal</button>
         <button class="action-touch-btn" id="btn-brk-zafiro" onclick="setOrthoPiece('zafiro')">💎 Brk Zafiro</button>
+        <button class="action-touch-btn" id="btn-brk-ceramico" onclick="setOrthoPiece('ceramico')" title="Bracket cerámico (estético)">🦷 Brk Cerámico</button>
+        <button class="action-touch-btn" id="btn-brk-autoligado" onclick="setOrthoPiece('autoligado')" title="Bracket autoligado (sin ligaduras)">🔧 Brk Autoligado</button>
         <button class="action-touch-btn" id="btn-brk-tubo" onclick="setOrthoPiece('tubo')">📦 Tubo Molar</button>
         <button class="action-touch-btn" id="btn-brk-none" onclick="setOrthoPiece(null)">❌ Sin Brk</button>
       </div>
       <div class="section-lbl">Arco Ortodóntico Continuo 3D</div>
-      <div class="grid-3col">
+      <div class="grid-2col">
         <button class="action-touch-btn" id="wire-none" onclick="setWireType('none')">Sin Arco</button>
         <button class="action-touch-btn" id="wire-niti" onclick="setWireType('niti')">Arco NiTi</button>
+        <button class="action-touch-btn" id="wire-acero" onclick="setWireType('acero')" title="Arco de acero inoxidable">Arco SS (acero)</button>
         <button class="action-touch-btn" id="wire-estetico" onclick="setWireType('estetico')">Blanco Est.</button>
       </div>
-      <button class="action-touch-btn" style="width:100%; margin-top:4px;" onclick="applyOrthoToFullArch('metal')">✨ Equipar Arcada Completa</button>
+      <button class="action-touch-btn" id="btn-orto-equipar" style="width:100%; margin-top:4px;" onclick="applyOrthoToFullArch()">✨ Equipar arcada completa · <b id="lbl-orto-equipar">Metal</b></button>
+
+      <div class="section-lbl" style="margin-top:14px;">Ortodoncia invisible (arcada actual)</div>
+      <button class="action-touch-btn" id="btn-alineadores" onclick="toggleAlineadores()" style="width:100%;" title="Alineadores transparentes">✨ Alineadores invisibles</button>
 
       <div class="section-lbl" style="margin-top:14px;">Ortopedia Funcional (arcada actual)</div>
       <button class="action-touch-btn" id="btn-aparato-funcional" onclick="cycleAparatoFuncional()" style="width:100%;">🦴 Aparato: <b id="lbl-aparato-funcional">Ninguno</b></button>
@@ -1626,19 +1659,20 @@
     const ARANCELES = {
       caries: 170, resina: 150, corona: 1060, endodoncia: 600, implante: 2480,
       inlay: 540, onlay: 600, overlay: 680, carilla: 840, puente_tramo: 720,
-      protesis_total: 1320, ppr_esqueletica: 1220, ppr_flexible: 1100, gancho_ppr: 130,
+      protesis_total: 1320, ppr_esqueletica: 1220, ppr_flexible: 1100, ppr_acrilica: 0, gancho_ppr: 130,
       resto_radicular: 250, trauma_incompleta: 210, trauma_pulpar: 740, trauma_radicular: 280,
       malposicion_correccion: 130, blanqueamiento_arcada: 540, plano_miorrelajante: 560,
-      rehabilitacion_faceta: 170, bracket_metal: 95, bracket_zafiro: 170, arco_orto: 130,
+      rehabilitacion_faceta: 170, bracket_metal: 95, bracket_zafiro: 170, bracket_ceramico: 0, bracket_autoligado: 0, tubo_molar: 0, arco_orto: 130, alineadores_arcada: 0,
       sellante: 85, fluor_focal: 70, fluor_arcada: 130, pulpotomia: 280, pulpectomia: 360,
       mantenedor: 420, exodoncia: 190, impactado: 460, lesion_apicectomia: 340,
       lesion: 340, perno_munon: 320, perno: 320,
       // Cirugía Maxilofacial / Implantología Avanzada
       bloque: 2080, seno: 1820, rog: 1220,
       // Endodoncia Avanzada — precio según sea uni o multirradicular
-      endo_unico: 540, endo_molar: 840,
+      endo_unico: 540, endo_birradicular: 540, endo_molar: 840,
       // Higiene, Periodoncia Compleja, Ortopedia Funcional, Retención
       profilaxis: 130,
+      destartraje: 0,
       gingivectomia: 680, colgajo: 960, rtg_perio: 1220, alargamiento: 560,
       aparato_funcional: 1440, retenedor: 340
     };
@@ -1648,32 +1682,32 @@
     const ARANCELES_BASE = { ...ARANCELES };
     const CLAVE_PRECIOS = 'fassiara-odontograma-precios';
     const GRUPOS_PRECIOS = [
-      ['Odontología general', ['caries', 'resina', 'sellante', 'profilaxis', 'corona', 'implante']],
-      ['Endodoncia', ['endodoncia', 'endo_unico', 'endo_molar', 'perno_munon', 'perno']],
+      ['Odontología general', ['caries', 'resina', 'sellante', 'profilaxis', 'destartraje', 'corona', 'implante']],
+      ['Endodoncia', ['endodoncia', 'endo_unico', 'endo_birradicular', 'endo_molar', 'perno_munon', 'perno']],
       ['Cirugía', ['exodoncia', 'resto_radicular', 'impactado', 'lesion', 'lesion_apicectomia', 'bloque', 'seno', 'rog']],
       ['Periodoncia', ['gingivectomia', 'colgajo', 'rtg_perio', 'alargamiento']],
       ['Prótesis fija', ['inlay', 'onlay', 'overlay', 'carilla', 'puente_tramo']],
-      ['Prótesis removible', ['protesis_total', 'ppr_esqueletica', 'ppr_flexible', 'gancho_ppr']],
+      ['Prótesis removible', ['protesis_total', 'ppr_esqueletica', 'ppr_flexible', 'ppr_acrilica', 'gancho_ppr']],
       ['Oclusión y trauma', ['plano_miorrelajante', 'rehabilitacion_faceta', 'trauma_incompleta', 'trauma_pulpar', 'trauma_radicular']],
       ['Estética', ['blanqueamiento_arcada']],
       ['Odontopediatría', ['fluor_focal', 'fluor_arcada', 'pulpotomia', 'pulpectomia', 'mantenedor']],
-      ['Ortodoncia y ortopedia', ['bracket_metal', 'bracket_zafiro', 'arco_orto', 'aparato_funcional', 'retenedor', 'malposicion_correccion']],
+      ['Ortodoncia y ortopedia', ['bracket_metal', 'bracket_zafiro', 'bracket_ceramico', 'bracket_autoligado', 'tubo_molar', 'arco_orto', 'alineadores_arcada', 'aparato_funcional', 'retenedor', 'malposicion_correccion']],
     ];
     const NOMBRES_PRECIOS = {
-      caries: 'Caries (por diente)', resina: 'Resina (por cara)', sellante: 'Sellante', profilaxis: 'Profilaxis',
-      corona: 'Corona', implante: 'Implante', endodoncia: 'Endodoncia', endo_unico: 'Endodoncia unirradicular',
+      caries: 'Caries (por diente)', resina: 'Resina (por cara)', sellante: 'Sellante', profilaxis: 'Profilaxis (limpieza dental)', destartraje: 'Destartraje (boca completa)',
+      corona: 'Corona', implante: 'Implante', endodoncia: 'Endodoncia', endo_unico: 'Endodoncia unirradicular', endo_birradicular: 'Endodoncia birradicular (premolar)',
       endo_molar: 'Endodoncia multirradicular', perno_munon: 'Perno y muñón', perno: 'Perno',
       exodoncia: 'Exodoncia', resto_radicular: 'Resto radicular', impactado: 'Pieza impactada',
       lesion: 'Quiste / lesión apical', lesion_apicectomia: 'Apicectomía', bloque: 'Injerto en bloque',
       seno: 'Elevación de seno', rog: 'Regeneración ósea guiada', gingivectomia: 'Gingivectomía',
       colgajo: 'Cirugía de colgajo', rtg_perio: 'Regeneración tisular guiada', alargamiento: 'Alargamiento coronario',
       inlay: 'Inlay', onlay: 'Onlay', overlay: 'Overlay', carilla: 'Carilla', puente_tramo: 'Puente (por tramo)',
-      protesis_total: 'Prótesis total', ppr_esqueletica: 'PPR esquelética', ppr_flexible: 'PPR flexible',
+      protesis_total: 'Prótesis total', ppr_esqueletica: 'PPR esquelética', ppr_flexible: 'PPR flexible (Valplast)', ppr_acrilica: 'PPR acrílica',
       gancho_ppr: 'Gancho de PPR', plano_miorrelajante: 'Férula miorrelajante', rehabilitacion_faceta: 'Faceta de desgaste',
       trauma_incompleta: 'Fractura coronaria', trauma_pulpar: 'Fractura con exposición pulpar', trauma_radicular: 'Fractura radicular',
       blanqueamiento_arcada: 'Blanqueamiento (por arcada)', fluor_focal: 'Flúor focal', fluor_arcada: 'Flúor por arcada',
       pulpotomia: 'Pulpotomía', pulpectomia: 'Pulpectomía', mantenedor: 'Mantenedor de espacio',
-      bracket_metal: 'Bracket metálico', bracket_zafiro: 'Bracket de zafiro', arco_orto: 'Arco ortodóntico',
+      bracket_metal: 'Bracket metálico', bracket_zafiro: 'Bracket de zafiro', bracket_ceramico: 'Bracket cerámico', bracket_autoligado: 'Bracket autoligado', tubo_molar: 'Tubo molar', arco_orto: 'Arco ortodóntico', alineadores_arcada: 'Ortodoncia invisible (alineadores, por arcada)',
       aparato_funcional: 'Aparato funcional', retenedor: 'Retenedor', malposicion_correccion: 'Corrección de malposición',
     };
 
@@ -1775,6 +1809,19 @@
 
     let bridgeStartTooth = null;
     const bridges = [];
+    // Prótesis: orden de cada arcada (para contar las piezas de un puente) y arancel/nombre de cada removible
+    const ORDEN_ARCADA = {
+      superior: [18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28], inferior: [48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38],
+      superior_t: [55,54,53,52,51,61,62,63,64,65], inferior_t: [85,84,83,82,81,71,72,73,74,75],
+    };
+    const REMOVIBLE_ARANCEL = { total: 'protesis_total', esqueletica: 'ppr_esqueletica', flexible: 'ppr_flexible', acrilica: 'ppr_acrilica' };
+    // Ortodoncia: arancel y nombre de cada tipo de bracket, y nombre de cada arco
+    const BRACKET_ARANCEL = { metal: 'bracket_metal', zafiro: 'bracket_zafiro', ceramico: 'bracket_ceramico', autoligado: 'bracket_autoligado', tubo: 'tubo_molar' };
+    const BRACKET_NOMBRE = { metal: 'Brackets metálicos', zafiro: 'Brackets de zafiro', ceramico: 'Brackets cerámicos', autoligado: 'Brackets autoligados', tubo: 'Tubos molares' };
+    const ARCO_NOMBRE = { niti: 'NiTi', acero: 'acero (SS)', estetico: 'blanco estético' };
+    const BRACKET_ETIQUETA = { metal: 'Metal', zafiro: 'Zafiro', ceramico: 'Cerámico', autoligado: 'Autoligado' };
+    let ultimoBracket = 'metal';   // tipo que usa "Equipar arcada completa"
+    const REMOVIBLE_NOMBRE = { total: 'Prótesis total', esqueletica: 'PPR esquelética', flexible: 'PPR flexible (Valplast)', acrilica: 'PPR acrílica' };
 
     const medicalAlerts = {
       penicilina: false, latex: false, anestesia: false, anticoagulado: false,
@@ -1785,8 +1832,12 @@
     // completa; las radiografías son un registro de qué estudios se
     // solicitaron, no un análisis de imagen (eso sigue fuera de
     // alcance por el tema regulatorio ya evaluado antes).
+    // Profilaxis y destartraje guardan además su estado en "<clave>_estado"
+    // (diagnosticado = requerido, existente = previo, realizado). Las fichas
+    // antiguas solo tienen el sí/no: se leen como "realizado", que es lo que
+    // significaba el botón "Profilaxis Realizada".
     const registrosGenerales = {
-      profilaxis: false,
+      profilaxis: false, destartraje: false,
       rx_periapical: false, rx_bitewing: false, rx_panoramica: false,
       rx_cefalometria: false, rx_cbct: false
     };
@@ -2045,7 +2096,57 @@
     window.toggleRegistroGeneral = function(key) {
       registrosGenerales[key] = !registrosGenerales[key];
       document.getElementById(`reg-${key}`)?.classList.toggle('active', registrosGenerales[key]);
+      if (PROCEDIMIENTOS_BOCA.includes(key)) {
+        if (registrosGenerales[key]) registrosGenerales[key + '_estado'] = 'realizado';
+        else delete registrosGenerales[key + '_estado'];
+        pintarBotonesBoca();
+        calculateBudget();
+      }
+      registrarCambio();
     };
+
+    // ---- Procedimientos de boca completa (panel General) ----
+    const PROCEDIMIENTOS_BOCA = ['profilaxis', 'destartraje'];
+    const ETIQUETA_ESTADO_BOCA = { diagnosticado: 'Requerido', existente: 'Previo', realizado: 'Realizado' };
+    function estadoBoca(clave) {
+      if (clave === 'blanqueamiento') {
+        const e = esteticaRecords[currentArch];
+        return e && e.bleaching ? (e.bleachingEstado || 'diagnosticado') : null;
+      }
+      if (!registrosGenerales[clave]) return null;
+      return registrosGenerales[clave + '_estado'] || 'realizado';
+    }
+    // Un clic marca el procedimiento con el estado elegido arriba (Requerido / Previo / Realizado);
+    // otro clic con el mismo estado lo quita.
+    window.marcarBoca = function(clave) {
+      const st = currentClinicalState || 'diagnosticado';
+      const quitar = estadoBoca(clave) === st;
+      if (clave === 'blanqueamiento') {
+        const e = esteticaRecords[currentArch];
+        e.bleaching = !quitar;
+        if (quitar) delete e.bleachingEstado; else e.bleachingEstado = st;
+      } else {
+        registrosGenerales[clave] = !quitar;
+        if (quitar) delete registrosGenerales[clave + '_estado']; else registrosGenerales[clave + '_estado'] = st;
+        document.getElementById(`reg-${clave}`)?.classList.toggle('active', !quitar);
+      }
+      updateUIState();
+      renderAllLayers();
+      calculateBudget();
+    };
+    function pintarBotonesBoca() {
+      ['profilaxis', 'destartraje', 'blanqueamiento'].forEach(clave => {
+        const b = document.getElementById(`btn-boca-${clave}`);
+        if (!b) return;
+        const e = estadoBoca(clave);
+        b.classList.toggle('active', !!e);
+        b.dataset.estado = e || '';
+        const chip = b.querySelector('.boca-estado');
+        if (chip) chip.textContent = e ? ETIQUETA_ESTADO_BOCA[e] : '';
+      });
+      const arc = document.getElementById('boca-arcada');
+      if (arc) arc.textContent = currentArch === 'superior' ? 'superior' : 'inferior';
+    }
     function updateMedicalAlertBanner() {
       const box = document.getElementById('alert-pill-box');
       box.innerHTML = '';
@@ -2464,7 +2565,7 @@
     }
 
     // Recorre el documento y cambia cada emoji por su icono, dejando el texto intacto
-    const _regexEmoji = new RegExp("(" + Object.keys(ICONOS).map(e => e.replace(/[.*+?^${}()|[\]\\]/g, "\\    // ================= Ficha: guardado, archivo y deshacer =================")).join("|") + ")");
+    const _regexEmoji = new RegExp("(" + Object.keys(ICONOS).map(e => e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")");
     function aplicarIconos(raiz = document.body) {
       const recorrido = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, {
         acceptNode: (n) => _regexEmoji.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
@@ -2788,6 +2889,37 @@
                  (anterior.clinicalRecords[fdi] || {}).status === 'diagnosticado') tipo = 'tratado';
         filas.push({ fdi, tipo, antes, ahora });
       });
+      const ra = anterior.registrosGenerales || {}, ea = anterior.esteticaRecords || {};
+      const fila = (etiqueta, nombre, va, esA, vn, esN) => {
+        const antes = va ? `${nombre} (${(ETIQUETA_ESTADO_BOCA[esA] || 'Realizado').toLowerCase()})` : null;
+        const ahora = vn ? `${nombre} (${(ETIQUETA_ESTADO_BOCA[esN] || 'Realizado').toLowerCase()})` : null;
+        if (antes === ahora) return;
+        const tipo = !antes ? 'nuevo' : !ahora ? 'resuelto' : (esN === 'realizado' && esA === 'diagnosticado' ? 'tratado' : 'cambió');
+        filas.push({ fdi: null, etiqueta, tipo, antes, ahora });
+      };
+      const estP = { diagnosticado: 'requerido', existente: 'previo', realizado: 'realizado' };
+      const pa = new Map((anterior.bridges || []).map(b => [`${b.arch}:${b.start}-${b.end}`, b]));
+      const pn = new Map(bridges.map(b => [`${b.arch}:${b.start}-${b.end}`, b]));
+      new Set([...pa.keys(), ...pn.keys()]).forEach(k => {
+        const x = pa.get(k), y = pn.get(k), b = x || y;
+        const antes = x ? `puente ${b.start}–${b.end} (${estP[x.status] || x.status})` : null;
+        const ahora = y ? `puente ${b.start}–${b.end} (${estP[y.status] || y.status})` : null;
+        if (antes === ahora) return;
+        filas.push({ fdi: null, etiqueta: 'Puente', tipo: !antes ? 'nuevo' : !ahora ? 'resuelto' : (y.status === 'realizado' && x.status === 'diagnosticado' ? 'tratado' : 'cambió'), antes, ahora });
+      });
+      const remA = anterior.removableRecords || {};
+      ['superior', 'inferior'].forEach(a => {
+        const x = (remA[a] || {}).type || null, y = (removableRecords[a] || {}).type || null;
+        if (x === y) return;
+        filas.push({ fdi: null, etiqueta: a === 'superior' ? 'Arc. sup.' : 'Arc. inf.', tipo: !x ? 'nuevo' : !y ? 'resuelto' : 'cambió',
+          antes: x ? (REMOVIBLE_NOMBRE[x] || x).toLowerCase() : null, ahora: y ? (REMOVIBLE_NOMBRE[y] || y).toLowerCase() : null });
+      });
+      fila('Boca', 'profilaxis', ra.profilaxis, ra.profilaxis_estado, registrosGenerales.profilaxis, registrosGenerales.profilaxis_estado);
+      fila('Boca', 'destartraje', ra.destartraje, ra.destartraje_estado, registrosGenerales.destartraje, registrosGenerales.destartraje_estado);
+      ['superior', 'inferior'].forEach(a => {
+        const x = ea[a] || {}, y = esteticaRecords[a] || {};
+        fila(a === 'superior' ? 'Arc. sup.' : 'Arc. inf.', 'blanqueamiento', x.bleaching, x.bleachingEstado || 'diagnosticado', y.bleaching, y.bleachingEstado || 'diagnosticado');
+      });
       return filas;
     }
 
@@ -2807,7 +2939,7 @@
           cont.innerHTML = filas.length
             ? filas.map(f => `<div class="fila-comparacion">
                 <span class="pastilla" style="background:${COLORES[f.tipo]}">${f.tipo}</span>
-                <strong>Pz ${f.fdi}</strong>
+                <strong>${f.etiqueta || 'Pz ' + f.fdi}</strong>
                 <span>${f.antes || "sin marcas"} → ${f.ahora || "sin marcas"}</span>
               </div>`).join("")
             : '<p style="font-size:12px; color:var(--text-muted);">No hay diferencias entre las dos fichas.</p>';
@@ -3613,7 +3745,7 @@
       while (endoGroup.children.length > 0) endoGroup.remove(endoGroup.children[0]);
       const yDir = currentArch === 'superior' ? -1 : 1;
       const obtColor = { sin_preparar: 0xdc2626, preparado: 0x2563eb, obturado: 0x16a34a };
-      const canalOffsets = { mv: [-0.025, 0.02], dv: [0.025, 0.02], p: [0, -0.025], mesial: [-0.025, 0], distal: [0.025, 0], unico: [0, 0] };
+      const canalOffsets = { mv: [-0.025, 0.02], dv: [0.025, 0.02], p: [0, -0.025], mv2: [-0.022, -0.004], v: [0, 0.025], ml: [-0.025, -0.02], mesial: [-0.025, 0], distal: [0.025, 0], unico: [0, 0] };
 
       for (const [fdi, pos] of Object.entries(currentPositions)) {
         const rec = clinicalRecords[fdi];
@@ -3849,7 +3981,8 @@
 
         if (bType) {
           bracketPoints.push(bracketPos);
-          const brk = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.034, 0.02), new THREE.MeshStandardMaterial({ color: bType === 'zafiro' ? 0xe0f2fe : 0xd1d5db, metalness: 0.85, depthTest: false }));
+          const colorBrk = { zafiro: 0xe0f2fe, ceramico: 0xf3ece2, autoligado: 0xa8b0bd }[bType] || 0xd1d5db;
+          const brk = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.034, 0.02), new THREE.MeshStandardMaterial({ color: colorBrk, metalness: bType === 'ceramico' ? 0.1 : 0.85, roughness: bType === 'ceramico' ? 0.45 : 0.3, depthTest: false }));
           brk.position.copy(bracketPos);
           orthoGroup.add(brk);
         }
@@ -3857,10 +3990,21 @@
 
       if (o.wire && o.wire !== 'none' && bracketPoints.length >= 2) {
         const curve = new THREE.CatmullRomCurve3(bracketPoints);
-        const wireColor = (o.wire === 'estetico') ? 0xf8fafc : 0xcbd5e1;
+        const wireColor = (o.wire === 'estetico') ? 0xf8fafc : (o.wire === 'acero' ? 0x9aa3ad : 0xcbd5e1);
         const wireMat = new THREE.MeshStandardMaterial({ color: wireColor, metalness: o.wire === 'estetico' ? 0.1 : 0.95, roughness: 0.2, depthTest: false });
-        const wireMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.006, 8, false), wireMat);
+        const wireMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, o.wire === 'acero' ? 0.007 : 0.006, 8, false), wireMat);
         orthoGroup.add(wireMesh);
+      }
+      // Alineadores: una funda transparente sobre cada diente de la arcada
+      if (o.alineadores) {
+        const matAl = new THREE.MeshStandardMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.28, roughness: 0.15, depthWrite: false, depthTest: false });
+        anatomicalOrder.forEach(fdi => {
+          const pos = currentPositions[fdi];
+          if (!pos) return;
+          const funda = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 12), matAl);
+          funda.position.copy(getToothWorldPos(pos));
+          orthoGroup.add(funda);
+        });
       }
     }
 
@@ -3911,24 +4055,42 @@
           if (diag > 0) { const sub = diag * ARANCELES.resina; items.push({ item: `Pz ${fdi}: Resina (${diag} caras)`, price: sub, clave: 'resina', fdi }); total += sub; }
         }
         if (rec.canales && Object.values(rec.canales).some(v => v)) {
-          const esMolar = getToothType(parseInt(fdi)) !== 'unico';
-          const price = esMolar ? ARANCELES.endo_molar : ARANCELES.endo_unico;
-          items.push({ item: `Pz ${fdi}: Endodoncia ${esMolar ? 'Multirradicular' : 'Unirradicular'}`, price, clave: esMolar ? 'endo_molar' : 'endo_unico', fdi });
+          const claveE = claveEndodoncia(parseInt(fdi), rec.canales);
+          const price = ARANCELES[claveE];
+          const tipoE = { endo_molar: 'Multirradicular', endo_birradicular: 'Birradicular', endo_unico: 'Unirradicular' }[claveE];
+          items.push({ item: `Pz ${fdi}: Endodoncia ${tipoE}`, price, clave: claveE, fdi });
           total += price;
         }
       }
 
       ['inferior', 'superior'].forEach(archKey => {
-        if (removableRecords[archKey].type) { const p = ARANCELES.ppr_esqueletica; items.push({ item: `PPR (${archKey})`, price: p, clave: 'ppr_esqueletica' }); total += p; }
+        const rem = removableRecords[archKey];
+        if (rem.type) { const k = REMOVIBLE_ARANCEL[rem.type] || 'ppr_esqueletica'; const p = ARANCELES[k]; items.push({ item: `${REMOVIBLE_NOMBRE[rem.type] || 'PPR'} (${archKey})`, price: p, clave: k }); total += p; }
+        if (rem.retainers && rem.retainers.length) { const p = rem.retainers.length * ARANCELES.gancho_ppr; items.push({ item: `Ganchos de PPR × ${rem.retainers.length} (${archKey})`, price: p, clave: 'gancho_ppr' }); total += p; }
         if (occlusionRecords[archKey].splint) { items.push({ item: `Férula Miorrelajante (${archKey})`, price: ARANCELES.plano_miorrelajante, clave: 'plano_miorrelajante' }); total += ARANCELES.plano_miorrelajante; }
-        if (esteticaRecords[archKey].bleaching) { items.push({ item: `Blanqueamiento (${archKey})`, price: ARANCELES.blanqueamiento_arcada, clave: 'blanqueamiento_arcada' }); total += ARANCELES.blanqueamiento_arcada; }
+        if (esteticaRecords[archKey].bleaching && esteticaRecords[archKey].bleachingEstado !== 'existente') { items.push({ item: `Blanqueamiento (${archKey})`, price: ARANCELES.blanqueamiento_arcada, clave: 'blanqueamiento_arcada' }); total += ARANCELES.blanqueamiento_arcada; }
         if (pediatricRecords[archKey]?.fluorArch) { items.push({ item: `Flúor Arcada Completa (${archKey})`, price: ARANCELES.fluor_arcada, clave: 'fluor_arcada' }); total += ARANCELES.fluor_arcada; }
-        if (orthoRecords[archKey]?.wire && orthoRecords[archKey]?.wire !== 'none') { items.push({ item: `Arco Ortodóntico (${archKey})`, price: ARANCELES.arco_orto, clave: 'arco_orto' }); total += ARANCELES.arco_orto; }
+        const orto = orthoRecords[archKey];
+        if (orto) {
+          const porTipo = {};
+          Object.values(orto.brackets || {}).forEach(t => { if (t && BRACKET_ARANCEL[t]) porTipo[t] = (porTipo[t] || 0) + 1; });
+          Object.entries(porTipo).forEach(([t, nb]) => { const k = BRACKET_ARANCEL[t], p = nb * ARANCELES[k]; items.push({ item: `${BRACKET_NOMBRE[t]} × ${nb} (${archKey})`, price: p, clave: k }); total += p; });
+        }
+        if (orto?.wire && orto.wire !== 'none') { items.push({ item: `Arco ortodóntico ${ARCO_NOMBRE[orto.wire] || ''} (${archKey})`.replace('  ', ' '), price: ARANCELES.arco_orto, clave: 'arco_orto' }); total += ARANCELES.arco_orto; }
+        if (orto?.alineadores) { items.push({ item: `Ortodoncia invisible — alineadores (${archKey})`, price: ARANCELES.alineadores_arcada, clave: 'alineadores_arcada' }); total += ARANCELES.alineadores_arcada; }
         if (orthoRecords[archKey]?.aparatoFuncional) { items.push({ item: `Aparato Funcional — ${orthoRecords[archKey].aparatoFuncional} (${archKey})`, price: ARANCELES.aparato_funcional, clave: 'aparato_funcional' }); total += ARANCELES.aparato_funcional; }
         if (orthoRecords[archKey]?.retenedor && orthoRecords[archKey]?.retenedor !== 'retirado') { items.push({ item: `Retenedor — ${orthoRecords[archKey].retenedor} (${archKey})`, price: ARANCELES.retenedor, clave: 'retenedor' }); total += ARANCELES.retenedor; }
       });
 
-      if (registrosGenerales.profilaxis) { items.push({ item: 'Profilaxis (boca completa)', price: ARANCELES.profilaxis, clave: 'profilaxis' }); total += ARANCELES.profilaxis; }
+      // Puente: se cobra por pieza que abarca (pilares y pónticos); lo previo no se cobra
+      bridges.forEach(br => {
+        if (br.status === 'existente') return;
+        const n = piezasDelPuente(br), p = n * ARANCELES.puente_tramo;
+        items.push({ item: `Puente ${br.start}–${br.end} (${n} piezas)`, price: p, clave: 'puente_tramo' }); total += p;
+      });
+
+      if (registrosGenerales.profilaxis && registrosGenerales.profilaxis_estado !== 'existente') { items.push({ item: 'Profilaxis (boca completa)', price: ARANCELES.profilaxis, clave: 'profilaxis' }); total += ARANCELES.profilaxis; }
+      if (registrosGenerales.destartraje && registrosGenerales.destartraje_estado !== 'existente') { items.push({ item: 'Destartraje (boca completa)', price: ARANCELES.destartraje, clave: 'destartraje' }); total += ARANCELES.destartraje; }
 
       document.getElementById('btn-top-budget').innerText = `💰 S/ ${total.toLocaleString('es-PE')}`;
       return { total, items };
@@ -3938,15 +4100,15 @@
     const FASES = [
       { n: 1, titulo: 'Fase 1 · Urgencias y saneamiento',
         claves: ['caries', 'resina', 'exodoncia', 'resto_radicular', 'impactado', 'lesion', 'lesion_apicectomia',
-                 'endodoncia', 'endo_unico', 'endo_molar', 'pulpotomia', 'pulpectomia', 'profilaxis',
+                 'endodoncia', 'endo_unico', 'endo_birradicular', 'endo_molar', 'pulpotomia', 'pulpectomia', 'profilaxis', 'destartraje',
                  'gingivectomia', 'colgajo', 'rtg_perio', 'alargamiento', 'sellante', 'fluor_focal', 'fluor_arcada',
                  'trauma_incompleta', 'trauma_pulpar', 'trauma_radicular'] },
       { n: 2, titulo: 'Fase 2 · Rehabilitación',
         claves: ['corona', 'implante', 'perno', 'perno_munon', 'inlay', 'onlay', 'overlay', 'puente_tramo',
-                 'protesis_total', 'ppr_esqueletica', 'ppr_flexible', 'gancho_ppr', 'mantenedor',
+                 'protesis_total', 'ppr_esqueletica', 'ppr_flexible', 'ppr_acrilica', 'gancho_ppr', 'mantenedor',
                  'bloque', 'seno', 'rog'] },
       { n: 3, titulo: 'Fase 3 · Estética, ortodoncia y mantenimiento',
-        claves: ['carilla', 'blanqueamiento_arcada', 'bracket_metal', 'bracket_zafiro', 'arco_orto',
+        claves: ['carilla', 'blanqueamiento_arcada', 'bracket_metal', 'bracket_zafiro', 'bracket_ceramico', 'bracket_autoligado', 'tubo_molar', 'arco_orto', 'alineadores_arcada',
                  'aparato_funcional', 'retenedor', 'plano_miorrelajante', 'malposicion_correccion',
                  'rehabilitacion_faceta'] },
     ];
@@ -4056,7 +4218,8 @@
         const tType = getToothType(selectedTooth);
         rec.canales = rec.canales || {};
         if (tType === 'molar_sup') { rec.canales.mv = true; rec.canales.dv = true; rec.canales.p = true; }
-        else if (tType === 'molar_inf') { rec.canales.mesial = true; rec.canales.distal = true; }
+        else if (tType === 'molar_inf') { delete rec.canales.mesial; rec.canales.mv = true; rec.canales.ml = true; rec.canales.distal = true; }
+        else if (tType === 'premolar_sup' && selectedTooth % 10 === 4) { delete rec.canales.unico; rec.canales.v = true; rec.canales.p = true; }
         else { rec.canales.unico = true; }
         rec.endo_obturacion = 'obturado';
         rec.surgery = 'perno';
@@ -4125,14 +4288,28 @@
       const esSuperior = [1, 2, 5, 6].includes(cuadrante);
       const esPermanente = cuadrante >= 1 && cuadrante <= 4;
       if (esPermanente && posicion >= 6) return esSuperior ? 'molar_sup' : 'molar_inf';
+      if (esPermanente && esSuperior && (posicion === 4 || posicion === 5)) return 'premolar_sup';
       return 'unico';
+    }
+
+    // Qué endodoncia se cobra: molares, multirradicular; premolar superior con V y P, birradicular; el resto, unirradicular
+    function claveEndodoncia(fdi, canales) {
+      const t = getToothType(fdi);
+      if (t === 'molar_sup' || t === 'molar_inf') return 'endo_molar';
+      if (t === 'premolar_sup') {
+        const c = canales || {};
+        return (c.v && c.p) ? 'endo_birradicular' : 'endo_unico';
+      }
+      return 'endo_unico';
     }
 
     window.toggleCanal = function(canal) {
       if (!selectedTooth) return;
       if (!clinicalRecords[selectedTooth]) clinicalRecords[selectedTooth] = {};
       if (!clinicalRecords[selectedTooth].canales) clinicalRecords[selectedTooth].canales = {};
-      clinicalRecords[selectedTooth].canales[canal] = !clinicalRecords[selectedTooth].canales[canal];
+      const cs = clinicalRecords[selectedTooth].canales;
+      if (cs.mesial && getToothType(selectedTooth) === 'molar_inf') { delete cs.mesial; cs.mv = true; cs.ml = true; }
+      cs[canal] = !cs[canal];
       clinicalRecords[selectedTooth].status = currentClinicalState;
       updateUIState();
       renderAllLayers();
@@ -4330,6 +4507,7 @@
 
     window.toggleBleachingArch = function() {
       esteticaRecords[currentArch].bleaching = !esteticaRecords[currentArch].bleaching;
+      delete esteticaRecords[currentArch].bleachingEstado;
       updateUIState();
       renderAllLayers();
       calculateBudget();
@@ -4346,7 +4524,8 @@
     };
 
     window.setOrthoPiece = function(b) {
-      if (!selectedTooth) return;
+      if (b && BRACKET_ETIQUETA[b]) ultimoBracket = b;
+      if (!selectedTooth) { pintarOrto(); return; }
       orthoRecords[currentArch].brackets[selectedTooth] = (orthoRecords[currentArch].brackets[selectedTooth] === b) ? null : b;
       updateUIState();
       renderAllLayers();
@@ -4388,9 +4567,33 @@
       calculateBudget();
     };
 
+    window.toggleAlineadores = function() {
+      orthoRecords[currentArch].alineadores = !orthoRecords[currentArch].alineadores;
+      updateUIState();
+      renderAllLayers();
+      calculateBudget();
+    };
+    function pintarOrto() {
+      const o = orthoRecords[currentArch];
+      if (!o) return;
+      ['metal', 'zafiro', 'ceramico', 'autoligado', 'tubo'].forEach(b => {
+        document.getElementById(`btn-brk-${b}`)?.classList.toggle('active', !!selectedTooth && o.brackets[selectedTooth] === b);
+      });
+      ['none', 'niti', 'acero', 'estetico'].forEach(w => {
+        document.getElementById(`wire-${w}`)?.classList.toggle('active', (o.wire || 'none') === w);
+      });
+      document.getElementById('btn-alineadores')?.classList.toggle('active', !!o.alineadores);
+      const eq = document.getElementById('lbl-orto-equipar');
+      if (eq) eq.innerText = BRACKET_ETIQUETA[ultimoBracket] || 'Metal';
+      const ap = document.getElementById('lbl-aparato-funcional');
+      if (ap) ap.innerText = o.aparatoFuncional || 'Ninguno';
+    }
+
+    // Equipa todos los dientes de la arcada con el último tipo de bracket elegido (Metal si no se eligió otro)
     window.applyOrthoToFullArch = function(type) {
+      if (type === undefined) type = ultimoBracket || 'metal';
       getAnatomicalOrder().forEach(f => orthoRecords[currentArch].brackets[f] = type);
-      if (type) orthoRecords[currentArch].wire = 'niti';
+      if (type) { if (!orthoRecords[currentArch].wire || orthoRecords[currentArch].wire === 'none') orthoRecords[currentArch].wire = 'niti'; }
       else orthoRecords[currentArch].wire = 'none';
       updateUIState();
       renderAllLayers();
@@ -4441,6 +4644,47 @@
       removableRecords[currentArch].kennedy = next;
       document.getElementById('lbl-kennedy').innerText = next ? `Clase ${next}` : 'Sin clasificar';
     };
+
+    // Piezas que abarca un puente (pilares y pónticos), en el orden de la arcada
+    function piezasDelPuente(br) {
+      const lista = ORDEN_ARCADA[(br.arch || 'inferior') + (Number(br.start) >= 50 ? '_t' : '')] || [];
+      const i = lista.indexOf(Number(br.start)), j = lista.indexOf(Number(br.end));
+      return (i < 0 || j < 0) ? 2 : Math.abs(i - j) + 1;
+    }
+    function puenteIncluye(br, fdi) {
+      const lista = ORDEN_ARCADA[(br.arch || 'inferior') + (Number(br.start) >= 50 ? '_t' : '')] || [];
+      const i = lista.indexOf(Number(br.start)), j = lista.indexOf(Number(br.end)), k = lista.indexOf(Number(fdi));
+      if (i < 0 || j < 0 || k < 0) return Number(fdi) === Number(br.start) || Number(fdi) === Number(br.end);
+      return k >= Math.min(i, j) && k <= Math.max(i, j);
+    }
+    window.borrarPuente = function() {
+      if (bridgeStartTooth) {
+        bridgeStartTooth = null;
+        document.getElementById('btn-bridge-action').innerText = '🌉 Trazar Puente desde Pieza';
+        aplicarIconos(document.getElementById('btn-bridge-action'));
+      }
+      if (!selectedTooth) { alert('Selecciona una pieza del puente que quieres borrar.'); return; }
+      const antes = bridges.length;
+      for (let i = bridges.length - 1; i >= 0; i--) {
+        if (bridges[i].arch === currentArch && puenteIncluye(bridges[i], selectedTooth)) bridges.splice(i, 1);
+      }
+      if (bridges.length === antes) { alert(`La pieza ${selectedTooth} no forma parte de ningún puente.`); return; }
+      renderAllLayers();
+      calculateBudget();
+    };
+
+    // Tipo de removible, material y Kennedy de la arcada que se está viendo
+    function pintarRemovible() {
+      const r = removableRecords[currentArch];
+      if (!r) return;
+      [['btn-rem-total', 'total'], ['btn-rem-esquelt', 'esqueletica'], ['btn-rem-flex', 'flexible'], ['btn-rem-acril', 'acrilica']].forEach(([id, t]) => {
+        document.getElementById(id)?.classList.toggle('active', r.type === t);
+      });
+      const m = document.getElementById('lbl-material-removible');
+      if (m) m.innerText = r.material ? ({ cromo_cobalto: 'Cromo-Cobalto', acrilico: 'Acrílico', titanio: 'Titanio' }[r.material] || r.material) : 'Sin especificar';
+      const k = document.getElementById('lbl-kennedy');
+      if (k) k.innerText = r.kennedy ? `Clase ${r.kennedy}` : 'Sin clasificar';
+    }
 
     window.handleBridgeButton = function() {
       if (!selectedTooth) { alert('Selecciona una pieza pilar.'); return; }
@@ -4516,12 +4760,19 @@
         document.getElementById('endo-molar-sup-lbl').style.display = tType === 'molar_sup' ? 'block' : 'none';
         document.getElementById('endo-molar-inf').style.display = tType === 'molar_inf' ? 'grid' : 'none';
         document.getElementById('endo-molar-inf-lbl').style.display = tType === 'molar_inf' ? 'block' : 'none';
-        document.getElementById('endo-unico-lbl').style.display = tType === 'unico' ? 'block' : 'none';
-        document.getElementById('btn-canal-unico').style.display = tType === 'unico' ? 'block' : 'none';
+        document.getElementById('endo-premolar-sup').style.display = tType === 'premolar_sup' ? 'grid' : 'none';
+        document.getElementById('endo-premolar-sup-lbl').style.display = tType === 'premolar_sup' ? 'block' : 'none';
+        // en un premolar superior guardado antes como "Conducto Único" el botón sigue visible para poder quitarlo
+        const unicoVisible = tType === 'unico' || (tType === 'premolar_sup' && !!cur?.canales?.unico);
+        document.getElementById('endo-unico-lbl').style.display = unicoVisible ? 'block' : 'none';
+        document.getElementById('btn-canal-unico').style.display = unicoVisible ? 'block' : 'none';
 
         const canales = cur?.canales || {};
-        ['mv', 'dv', 'p', 'mesial', 'distal', 'unico'].forEach(c => {
-          document.getElementById(`btn-canal-${c}`)?.classList.toggle('active', !!canales[c]);
+        const mesialAntiguo = !!canales.mesial;   // fichas guardadas antes de separar MV y ML
+        [['btn-canal-mv', 'mv'], ['btn-canal-mv2', 'mv2'], ['btn-canal-dv', 'dv'], ['btn-canal-p', 'p'], ['btn-canal-unico', 'unico'],
+         ['btn-canal-inf-mv', 'mv', mesialAntiguo], ['btn-canal-inf-ml', 'ml', mesialAntiguo], ['btn-canal-distal', 'distal'],
+         ['btn-canal-pm-v', 'v'], ['btn-canal-pm-p', 'p']].forEach(([id, c, extra]) => {
+          document.getElementById(id)?.classList.toggle('active', !!canales[c] || !!extra);
         });
         const obtLabels = { sin_preparar: 'Sin Preparar', preparado: 'Conductometría Lista', obturado: 'Obturado' };
         document.getElementById('lbl-endo-obturacion').innerText = obtLabels[cur?.endo_obturacion || 'sin_preparar'];
@@ -4539,9 +4790,7 @@
       ['sellante', 'fluor', 'pulpotomia', 'pulpectomia', 'mantenedor'].forEach(b => {
         document.getElementById(`btn-ped-${b}`)?.classList.toggle('active', cur?.pediatric === b);
       });
-      ['metal', 'zafiro', 'tubo'].forEach(b => {
-        document.getElementById(`btn-brk-${b}`)?.classList.toggle('active', orthoRecords[currentArch].brackets[selectedTooth] === b);
-      });
+      pintarOrto();
       ['BL1', 'A1', 'A2', 'A3', 'B1', 'B2', 'C1', 'D2'].forEach(s => {
         document.getElementById(`vita-${s}`)?.classList.toggle('active', esteticaRecords[currentArch].shades[selectedTooth] === s);
       });
@@ -4549,14 +4798,13 @@
         document.getElementById(`btn-occ-f${g}`)?.classList.toggle('active', occlusionRecords[currentArch].facets[selectedTooth] === g);
       });
 
-      ['none', 'niti', 'estetico'].forEach(w => {
-        document.getElementById(`wire-${w}`)?.classList.toggle('active', orthoRecords[currentArch].wire === w);
-      });
 
       document.getElementById('btn-splint-arch')?.classList.toggle('active', occlusionRecords[currentArch].splint);
       document.getElementById('btn-bleach-arch')?.classList.toggle('active', esteticaRecords[currentArch].bleaching);
+      pintarBotonesBoca();
       document.getElementById('btn-fluor-arch-btn')?.classList.toggle('active', pediatricRecords[currentArch].fluorArch);
       document.getElementById('btn-rem-gancho')?.classList.toggle('active', selectedTooth ? removableRecords[currentArch].retainers.includes(selectedTooth) : false);
+      pintarRemovible();
 
       // Material y Kennedy son solo para la orden de laboratorio —
       // no afectan presupuesto ni marca 3D, pero igual necesitan
@@ -4846,8 +5094,8 @@
       if (bridges.length) claves.add("protesis");
       ["inferior", "superior"].forEach(a => {
         if (removableRecords[a].type) claves.add("protesis");
-        if (esteticaRecords[a].bleaching) claves.add("estetica");
-        if (orthoRecords[a] && (orthoRecords[a].wire !== "none" || Object.keys(orthoRecords[a].brackets || {}).length)) claves.add("ortodoncia");
+        if (esteticaRecords[a].bleaching && esteticaRecords[a].bleachingEstado !== 'existente') claves.add("estetica");
+        if (orthoRecords[a] && ((orthoRecords[a].wire && orthoRecords[a].wire !== "none") || Object.values(orthoRecords[a].brackets || {}).some(Boolean) || orthoRecords[a].alineadores)) claves.add("ortodoncia");
       });
       return CONSENTIMIENTOS.filter(c => claves.has(c.clave));
     }
@@ -5083,7 +5331,11 @@
         }
       }
       bridges.forEach(br => filasSiglas.push(siglasFila(`${br.start}-${br.end}`, 'P', br.status === 'diagnosticado' ? 'Requerido' : (br.status === 'existente' ? 'Previo' : 'Realizado'))));
-      if (registrosGenerales.profilaxis) filasSiglas.push(siglasFila('—', 'Prof', 'Realizado'));
+      if (registrosGenerales.profilaxis) filasSiglas.push(siglasFila('Boca', 'Prof', ETIQUETA_ESTADO_BOCA[registrosGenerales.profilaxis_estado] || 'Realizado'));
+      if (registrosGenerales.destartraje) filasSiglas.push(siglasFila('Boca', 'Dest', ETIQUETA_ESTADO_BOCA[registrosGenerales.destartraje_estado] || 'Realizado'));
+      ['superior', 'inferior'].forEach(a => {
+        if (esteticaRecords[a].bleaching) filasSiglas.push(siglasFila(a === 'superior' ? 'Arc. sup.' : 'Arc. inf.', 'Blq', ETIQUETA_ESTADO_BOCA[esteticaRecords[a].bleachingEstado || 'diagnosticado']));
+      });
 
       if (filasSiglas.length > 0) {
         doc.addPage();
@@ -5100,11 +5352,12 @@
         doc.setTextColor(15, 23, 42);
         doc.setFontSize(7.5);
         doc.setFont('helvetica', 'normal');
-        doc.text('C = Caries | R = Restauración | Co = Corona | Imp = Implante | Sel = Sellante | Endo = Endodoncia | EX = Exodoncia indicada | RE = Resto radicular | P = Puente | X = Ausente | Prof = Profilaxis', 14, 27);
+        doc.text('C = Caries | R = Restauración | Co = Corona | Imp = Implante | Sel = Sellante | Endo = Endodoncia | EX = Exodoncia indicada | RE = Resto radicular | P = Puente | X = Ausente', 14, 27);
         doc.text('Gv = Gingivectomía | Cg = Cirugía de Colgajo | RTG = Regeneración Tisular Guiada | Al = Alargamiento Coronario | Clase = Clasificación de Black (I-III, calculada automático)', 14, 32);
+        doc.text('Prof = Profilaxis (limpieza dental) | Dest = Destartraje | Blq = Blanqueamiento (por arcada)', 14, 37);
 
         doc.autoTable({
-          startY: 38,
+          startY: 42,
           head: [['Pieza', 'Sigla', 'Estado', 'Clase']],
           body: filasSiglas,
           theme: 'striped',
@@ -5175,7 +5428,7 @@
       ['inferior', 'superior'].forEach(arch => {
         const r = removableRecords[arch];
         if (r.type) {
-          const tipoLbl = { total: 'Total', esqueletica: 'Esquelética', flexible: 'Flexible (Valplast)' }[r.type];
+          const tipoLbl = { total: 'Total', esqueletica: 'Esquelética', flexible: 'Flexible (Valplast)', acrilica: 'Parcial acrílica' }[r.type];
           const matLbl = r.material ? MATERIALES_REMOVIBLE_LBL[r.material] : 'Sin especificar';
           const kenLbl = r.kennedy ? `Clase ${r.kennedy}` : 'Sin clasificar';
           removibleInfo.push(`Arcada ${arch}: ${tipoLbl} — Material: ${matLbl} — Kennedy: ${kenLbl}`);
@@ -5418,7 +5671,12 @@
       document.getElementById('lbl-perio-pal-sec').innerText = a === 'inferior' ? 'Lingual (PS / REC / BOP)' : 'Palatino (PS / REC / BOP)';
       document.getElementById('lbl-aparato-funcional').innerText = orthoRecords[a].aparatoFuncional || 'Ninguno';
       document.getElementById('lbl-retenedor').innerText = orthoRecords[a].retenedor ? RETENEDORES_LBL[orthoRecords[a].retenedor] : 'Ninguno';
+      // los botones que dependen de la arcada (blanqueamiento, removible) muestran la arcada nueva
+      document.getElementById('btn-bleach-arch')?.classList.toggle('active', !!esteticaRecords[a].bleaching);
+      pintarBotonesBoca();
+      pintarRemovible();
       selectedTooth = null;
+      pintarOrto();
       document.getElementById('lbl-piece').innerText = 'Ninguna';
       document.getElementById('bottom-sheet').classList.add('minimized');
       loadArchData();

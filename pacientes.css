@@ -39,6 +39,9 @@ body.dark-mode {
   transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .pc-app.visible { opacity: 1; transform: none; }
+/* "hidden" debe ganar siempre: una capa oculta no puede quedar encima del odontograma tragándose los clics */
+.pc-app.pc-cerrando { pointer-events: none; }
+.pc-app[hidden], .pc-app [hidden], .pc-pildora[hidden], .pc-card-plan[hidden], #tooth-card [hidden] { display: none !important; }
 .pc-app button, .pc-app input, .pc-app select, .pc-app textarea { font-family: inherit; }
 body.pc-abierto { overflow: hidden; }
 

@@ -346,7 +346,7 @@
     iniciarEscena();
     if (mensaje) error(mensaje);
     const primero = cont.querySelector('input');
-    if (primero) setTimeout(() => primero.focus(), 120);
+    if (primero) setTimeout(() => { if (!cont.contains(document.activeElement) || document.activeElement === cont) primero.focus(); }, 120);
   }
 
   function ocultarAcceso() {
@@ -759,7 +759,7 @@
     $('alta-error').classList.remove('visible');
     $('form-alta').reset();
     $('alta-modal').style.display = 'flex';
-    setTimeout(() => $('alta-nombre').focus(), 120);
+    setTimeout(() => { if (!$('alta-modal').contains(document.activeElement)) $('alta-nombre').focus(); }, 120);
   }
 
   // ---------------------------------------------------------------- clave propia
@@ -768,7 +768,7 @@
     $('form-clave').reset();
     $('clave-obligatorio').style.display = obligatorio ? 'block' : 'none';
     $('clave-modal').style.display = 'flex';
-    setTimeout(() => $('clave-actual').focus(), 120);
+    setTimeout(() => { if (!$('clave-modal').contains(document.activeElement)) $('clave-actual').focus(); }, 120);
   }
 
   // ---------------------------------------------------------------- registro

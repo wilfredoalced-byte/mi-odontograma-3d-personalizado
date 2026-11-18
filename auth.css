@@ -692,9 +692,10 @@
   display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: 0.6px;
   text-transform: uppercase; padding: 3px 8px; border-radius: 999px;
 }
-.rol-administrador { background: #9C5540; color: #FFF; }
-.rol-doctor { background: #FDE7DC; color: #9C5540; border: 1px solid #FABAA1; }
-.rol-recepcion { background: #FDF3DE; color: #8A6A1E; border: 1px solid #E7D3AE; }
+/* Solo la etiqueta del rol: el <body> también lleva la clase rol-… y no debe heredar estos colores */
+.etiqueta-rol.rol-administrador { background: #9C5540; color: #FFF; }
+.etiqueta-rol.rol-doctor { background: #FDE7DC; color: #9C5540; border: 1px solid #FABAA1; }
+.etiqueta-rol.rol-recepcion { background: #FDF3DE; color: #8A6A1E; border: 1px solid #E7D3AE; }
 .inactivo { opacity: 0.5; }
 .mini-btn {
   white-space: nowrap;

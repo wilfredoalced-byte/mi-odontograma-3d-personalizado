@@ -167,7 +167,8 @@
     }));
     if (alAbrir) alAbrir(fondo);
     const primero = fondo.querySelector('input:not([type=hidden]):not([type=checkbox]), select, textarea');
-    setTimeout(() => (primero || fondo.querySelector('.pc-btn-primario') || fondo.querySelector('[data-cerrar]')).focus(), 60);
+    // el foco inicial solo se pone si la persona aún no tocó ningún campo (en equipos lentos llega tarde)
+    setTimeout(() => { if (!fondo.contains(document.activeElement)) (primero || fondo.querySelector('.pc-btn-primario') || fondo.querySelector('[data-cerrar]')).focus(); }, 60);
     return fondo;
   }
   function cerrarModal() { const m = $('pc-modal'); if (m) m.remove(); }
@@ -235,6 +236,8 @@
     if (!puede('pacientes')) return aviso('Tu rol no tiene acceso a la gestión de pacientes.', 'error');
     montar();
     const app = $('pc-app');
+    clearTimeout(tOcultar);
+    app.classList.remove('pc-cerrando');
     app.hidden = false;
     document.body.classList.add('pc-abierto');
     const s = sesion();
@@ -246,16 +249,19 @@
     await pintarLista();
     if (est.pacienteId) await pintarDetalle(); else pintarVacio();
     requestAnimationFrame(() => app.classList.add('visible'));
-    if (!est.pacienteId) setTimeout(() => $('pc-buscar').focus(), 120);
+    if (!est.pacienteId) setTimeout(() => { if (!app.contains(document.activeElement) || document.activeElement === document.body) $('pc-buscar').focus(); }, 120);
   }
   window.abrirPacientes = () => abrirPantalla();
 
+  let tOcultar = null;
   function cerrarPantalla() {
     const app = $('pc-app');
     if (!app) return;
     app.classList.remove('visible', 'pc-ver-detalle');
+    app.classList.add('pc-cerrando');
     document.body.classList.remove('pc-abierto');
-    setTimeout(() => { app.hidden = true; }, 180);
+    clearTimeout(tOcultar);
+    tOcultar = setTimeout(() => { if (app.classList.contains('pc-cerrando')) { app.hidden = true; app.classList.remove('pc-cerrando'); } }, 180);
   }
 
   function herramientasPie() {
@@ -644,9 +650,9 @@
         if (rec.trauma && precio('trauma_' + rec.trauma) != null) add({ clave: `pz:${fdi}:trauma:${rec.trauma}`, fdi, procedimiento: 'trauma_' + rec.trauma, nombre: nombreDe('trauma_' + rec.trauma), costo: precio('trauma_' + rec.trauma), especialidad: 'Oclusión y trauma', superficies: [], marca });
         if (rec.malposition) add({ clave: `pz:${fdi}:malposicion:${rec.malposition}`, fdi, procedimiento: 'malposicion_correccion', nombre: `Corrección de malposición (${rec.malposition})`, costo: precio('malposicion_correccion'), especialidad: 'Ortodoncia y ortopedia', superficies: [], marca });
         if (rec.canales && Object.values(rec.canales).some(Boolean)) {
-          const multi = typeof getToothType === 'function' ? getToothType(fdi) !== 'unico' : (fdi % 10) >= 4;
-          const k = multi ? 'endo_molar' : 'endo_unico';
-          add({ clave: `pz:${fdi}:canales:${k}`, fdi, procedimiento: k, nombre: nombreDe(k), costo: precio(k), especialidad: 'Endodoncia', superficies: [], marca });
+          const k = typeof claveEndodoncia === 'function' ? claveEndodoncia(fdi, rec.canales)
+            : ((typeof getToothType === 'function' ? getToothType(fdi) !== 'unico' : (fdi % 10) >= 6) ? 'endo_molar' : 'endo_unico');
+          if (!trats.some(t => (t.clave_odontograma || '').startsWith(`pz:${fdi}:canales:`))) add({ clave: `pz:${fdi}:canales:${k}`, fdi, procedimiento: k, nombre: nombreDe(k), costo: precio(k), especialidad: 'Endodoncia', superficies: [], marca });
         }
       }
       if (rec.faces) {
@@ -658,19 +664,53 @@
         }
       }
     }
-    const arc = (archKey, clave, k, nombre) => { if (precio(k) != null) add({ clave: `arc:${archKey}:${clave}`, fdi: null, procedimiento: k, nombre: `${nombre} (${archKey})`, costo: precio(k), especialidad: especialidadDe(k), superficies: [], marca: 'diagnosticado' }); };
+    const arc = (archKey, clave, k, nombre, marca = 'diagnosticado') => { if (precio(k) != null) add({ clave: `arc:${archKey}:${clave}`, fdi: null, procedimiento: k, nombre: `${nombre} (${archKey})`, costo: precio(k), especialidad: especialidadDe(k), superficies: [], marca }); };
     ['inferior', 'superior'].forEach(a => {
       const rem = ficha.removableRecords && ficha.removableRecords[a];
-      if (rem && rem.type) arc(a, 'ppr', 'ppr_esqueletica', 'Prótesis parcial removible');
+      if (rem && rem.type) {
+        const k = { total: 'protesis_total', esqueletica: 'ppr_esqueletica', flexible: 'ppr_flexible', acrilica: 'ppr_acrilica' }[rem.type] || 'ppr_esqueletica';
+        // la esquelética conserva la clave de siempre para no duplicar planes ya armados
+        arc(a, rem.type === 'esqueletica' ? 'ppr' : `ppr:${rem.type}`, k, nombreDe(k));
+      }
+      if (rem && rem.retainers && precio('gancho_ppr') != null) rem.retainers.forEach(fdi => add({ clave: `gancho:${a}:${fdi}`, fdi: Number(fdi), procedimiento: 'gancho_ppr',
+        nombre: nombreDe('gancho_ppr'), costo: precio('gancho_ppr'), especialidad: especialidadDe('gancho_ppr'), superficies: [], marca: 'diagnosticado' }));
       if (ficha.occlusionRecords && ficha.occlusionRecords[a] && ficha.occlusionRecords[a].splint) arc(a, 'ferula', 'plano_miorrelajante', 'Férula miorrelajante');
-      if (ficha.esteticaRecords && ficha.esteticaRecords[a] && ficha.esteticaRecords[a].bleaching) arc(a, 'blanqueamiento', 'blanqueamiento_arcada', 'Blanqueamiento');
+      const estA = ficha.esteticaRecords && ficha.esteticaRecords[a];
+      if (estA && estA.bleaching && estA.bleachingEstado !== 'existente') arc(a, 'blanqueamiento', 'blanqueamiento_arcada', 'Blanqueamiento', estA.bleachingEstado || 'diagnosticado');
       if (ficha.pediatricRecords && ficha.pediatricRecords[a] && ficha.pediatricRecords[a].fluorArch) arc(a, 'fluor', 'fluor_arcada', 'Flúor por arcada');
       const o = ficha.orthoRecords && ficha.orthoRecords[a];
       if (o && o.wire && o.wire !== 'none') arc(a, 'arco', 'arco_orto', 'Arco ortodóntico');
+      if (o && o.brackets) {
+        const ARANCEL_BRK = { metal: 'bracket_metal', zafiro: 'bracket_zafiro', ceramico: 'bracket_ceramico', autoligado: 'bracket_autoligado', tubo: 'tubo_molar' };
+        const NOMBRE_BRK = { metal: 'Brackets metálicos', zafiro: 'Brackets de zafiro', ceramico: 'Brackets cerámicos', autoligado: 'Brackets autoligados', tubo: 'Tubos molares' };
+        const cuenta = {};
+        Object.values(o.brackets).forEach(t => { if (t && ARANCEL_BRK[t]) cuenta[t] = (cuenta[t] || 0) + 1; });
+        Object.entries(cuenta).forEach(([t, nb]) => {
+          const k = ARANCEL_BRK[t];
+          if (precio(k) != null) add({ clave: `arc:${a}:brk:${t}`, fdi: null, procedimiento: k, nombre: `${NOMBRE_BRK[t]} × ${nb} (${a})`, costo: precio(k) * nb, especialidad: especialidadDe(k), superficies: [], marca: 'diagnosticado' });
+        });
+      }
+      if (o && o.alineadores) arc(a, 'alineadores', 'alineadores_arcada', 'Ortodoncia invisible (alineadores)');
+      if (o && o.retenedor && o.retenedor !== 'retirado') arc(a, 'retenedor', 'retenedor', `Retenedor ${o.retenedor}`);
       if (o && o.aparatoFuncional) arc(a, 'aparato', 'aparato_funcional', 'Aparato funcional');
+    });
+    // Puentes: se cobran por pieza que abarca. Lo "previo" no entra al plan.
+    (ficha.bridges || []).forEach(br => {
+      if (!br || br.status === 'existente' || precio('puente_tramo') == null) return;
+      const n = typeof piezasDelPuente === 'function' ? piezasDelPuente(br) : 2;
+      add({ clave: `puente:${br.arch}:${br.start}-${br.end}`, fdi: null, procedimiento: 'puente_tramo', nombre: `Puente ${br.start}–${br.end} (${n} piezas)`,
+        costo: precio('puente_tramo') * n, especialidad: especialidadDe('puente_tramo'), superficies: [], marca: br.status || 'diagnosticado' });
+    });
+    // Boca completa (limpieza y destartraje). Lo "previo" no entra al plan, igual que en los dientes.
+    const rg = ficha.registrosGenerales || {};
+    PROC_BOCA.forEach(k => {
+      if (!rg[k]) return;
+      const marca = rg[k + '_estado'] || 'realizado';
+      if (marca !== 'existente' && precio(k) != null) add({ clave: `boca:${k}`, fdi: null, procedimiento: k, nombre: nombreDe(k), costo: precio(k), especialidad: especialidadDe(k), superficies: [], marca });
     });
     return salida.sort((a, b) => (a.fdi || 99) - (b.fdi || 99));
   }
+  const PROC_BOCA = ['profilaxis', 'destartraje'];
 
   async function agregarPropuestas(pacienteId, lista) {
     const creados = [];
@@ -1410,12 +1450,36 @@
     });
     return cambio;
   }
+  // Profilaxis, destartraje y blanqueamiento siguen al plan igual que los dientes
+  function reflejarBocaEnFicha(regs, estetica, trats, puentes) {
+    let cambio = false;
+    const vivos = trats.filter(t => t.estado_actual !== 'cancelado');
+    (puentes || []).forEach(b => {
+      if (!b || b.status === 'existente') return;
+      const e = estadoAgregado(vivos.filter(t => t.clave_odontograma === `puente:${b.arch}:${b.start}-${b.end}`));
+      if (e && b.status !== e) { b.status = e; cambio = true; }
+    });
+    PROC_BOCA.forEach(k => {
+      if (!regs || !regs[k] || regs[k + '_estado'] === 'existente') return;
+      const e = estadoAgregado(vivos.filter(t => t.clave_odontograma === `boca:${k}`));
+      if (e && (regs[k + '_estado'] || 'realizado') !== e) { regs[k + '_estado'] = e; cambio = true; }
+    });
+    ['inferior', 'superior'].forEach(a => {
+      const x = estetica && estetica[a];
+      if (!x || !x.bleaching || x.bleachingEstado === 'existente') return;
+      const e = estadoAgregado(vivos.filter(t => t.clave_odontograma === `arc:${a}:blanqueamiento`));
+      if (e && (x.bleachingEstado || 'diagnosticado') !== e) { x.bleachingEstado = e; cambio = true; }
+    });
+    return cambio;
+  }
+
   async function reflejarTratamientoEnOdontograma(pacienteId) {
     if (!puede('clinico') || !puede('tratamientos')) return;
     const trats = await D.tratamientos.listar(pacienteId, { conEventos: false });
     if (est.activo && est.activo.id === pacienteId) {
       est.plan = { pacienteId, lista: trats };
-      if (reflejarEnRegistros(clinicalRecords, trats)) {
+      const cambioBoca = typeof registrosGenerales !== 'undefined' && reflejarBocaEnFicha(registrosGenerales, esteticaRecords, trats, bridges);
+      if (reflejarEnRegistros(clinicalRecords, trats) || cambioBoca) {
         try { updateUIState(); renderAllLayers(); calculateBudget(); } catch (e) {}
         registrarCambio();
       }
@@ -1423,7 +1487,10 @@
       return;
     }
     const odo = await D.odontogramas.cargar(pacienteId);
-    if (odo && odo.ficha && reflejarEnRegistros(odo.ficha.clinicalRecords || {}, trats)) await D.odontogramas.guardar(pacienteId, odo.ficha);
+    if (!odo || !odo.ficha) return;
+    const a = reflejarEnRegistros(odo.ficha.clinicalRecords || {}, trats);
+    const b = reflejarBocaEnFicha(odo.ficha.registrosGenerales, odo.ficha.esteticaRecords, trats, odo.ficha.bridges);
+    if (a || b) await D.odontogramas.guardar(pacienteId, odo.ficha);
   }
 
   // Varios cambios seguidos (por ejemplo al cerrar una consulta) se reflejan una sola vez
