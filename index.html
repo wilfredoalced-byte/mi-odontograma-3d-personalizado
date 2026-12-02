@@ -237,6 +237,7 @@
       z-index: 99;
     }
     #anatomy-bar.open { display: flex; }
+    body.anatomia-abierta #bottom-sheet { max-height: calc(100vh - var(--tope-anatomia, 260px) - 28px); }
     #anatomy-bar .grupo-lbl {
       font-size: 9.5px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
       color: #9A7B3F; margin: 0 2px 0 6px; white-space: nowrap;
@@ -3265,7 +3266,21 @@
       const bar = document.getElementById('anatomy-bar');
       const abierta = bar.classList.toggle('open');
       document.getElementById('btn-anatomy').classList.toggle('active', abierta);
+      ajustarPanelBajoAnatomia();
     };
+    // Con la barra de Anatomía abierta, el panel de la pieza empieza debajo de ella y no la tapa
+    function ajustarPanelBajoAnatomia() {
+      const bar = document.getElementById('anatomy-bar');
+      const abierta = bar && bar.classList.contains('open');
+      document.body.classList.toggle('anatomia-abierta', !!abierta);
+      if (!abierta) return;
+      // justo debajo de la barra de capas, que cambia de alto según el ancho de la pantalla
+      const capas = document.getElementById('layer-floating-bar');
+      const r = capas && capas.getBoundingClientRect();
+      if (r && r.height) bar.style.top = Math.round(r.bottom + 8) + 'px';
+      document.body.style.setProperty('--tope-anatomia', Math.round(bar.getBoundingClientRect().bottom) + 'px');
+    }
+    window.addEventListener('resize', () => { if (document.body.classList.contains('anatomia-abierta')) ajustarPanelBajoAnatomia(); });
 
     function ocultarFicha() {
       const card = document.getElementById('tooth-card');
@@ -4505,6 +4520,15 @@
       renderAllLayers();
     };
 
+    // Flúor por arcada (Odontopediatría): un clic lo marca en la arcada que se ve, otro lo quita
+    window.applyFluorToArch = function() {
+      if (!pediatricRecords[currentArch]) pediatricRecords[currentArch] = { fluorArch: false };
+      pediatricRecords[currentArch].fluorArch = !pediatricRecords[currentArch].fluorArch;
+      updateUIState();
+      renderAllLayers();
+      calculateBudget();
+    };
+
     window.toggleBleachingArch = function() {
       esteticaRecords[currentArch].bleaching = !esteticaRecords[currentArch].bleaching;
       delete esteticaRecords[currentArch].bleachingEstado;
@@ -5352,12 +5376,13 @@
         doc.setTextColor(15, 23, 42);
         doc.setFontSize(7.5);
         doc.setFont('helvetica', 'normal');
-        doc.text('C = Caries | R = Restauración | Co = Corona | Imp = Implante | Sel = Sellante | Endo = Endodoncia | EX = Exodoncia indicada | RE = Resto radicular | P = Puente | X = Ausente', 14, 27);
-        doc.text('Gv = Gingivectomía | Cg = Cirugía de Colgajo | RTG = Regeneración Tisular Guiada | Al = Alargamiento Coronario | Clase = Clasificación de Black (I-III, calculada automático)', 14, 32);
-        doc.text('Prof = Profilaxis (limpieza dental) | Dest = Destartraje | Blq = Blanqueamiento (por arcada)', 14, 37);
+        let yLeyenda = 26;
+        ['C = Caries | R = Restauración | Co = Corona | Imp = Implante | Sel = Sellante | Endo = Endodoncia | EX = Exodoncia indicada | RE = Resto radicular | P = Puente | X = Ausente', 'Gv = Gingivectomía | Cg = Cirugía de Colgajo | RTG = Regeneración Tisular Guiada | Al = Alargamiento Coronario | Clase = Clasificación de Black (I-III, calculada automático)', 'Prof = Profilaxis (limpieza dental) | Dest = Destartraje | Blq = Blanqueamiento (por arcada)'].forEach(t => {
+          doc.splitTextToSize(t, 182).forEach(linea => { doc.text(linea, 14, yLeyenda); yLeyenda += 4; });
+        });
 
         doc.autoTable({
-          startY: 42,
+          startY: Math.max(42, yLeyenda + 3),
           head: [['Pieza', 'Sigla', 'Estado', 'Clase']],
           body: filasSiglas,
           theme: 'striped',
