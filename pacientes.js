@@ -249,7 +249,12 @@
     await pintarLista();
     if (est.pacienteId) await pintarDetalle(); else pintarVacio();
     requestAnimationFrame(() => app.classList.add('visible'));
-    if (!est.pacienteId) setTimeout(() => { if (!app.contains(document.activeElement) || document.activeElement === document.body) $('pc-buscar').focus(); }, 120);
+    // El cursor va al buscador solo si la persona todavía no abrió una ventana ni empezó a escribir en otro lado
+    if (!est.pacienteId) setTimeout(() => {
+      const activo = document.activeElement;
+      const libre = !activo || activo === document.body || activo.id === 'btn-pacientes' || activo.closest('#btn-pacientes');
+      if (libre && !document.getElementById('pc-modal') && !app.hidden) $('pc-buscar').focus();
+    }, 120);
   }
   window.abrirPacientes = () => abrirPantalla();
 
