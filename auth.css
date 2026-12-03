@@ -682,6 +682,11 @@
 .tabla-usuarios th:nth-child(3), .tabla-usuarios td:nth-child(3) { width: 16%; }
 .tabla-usuarios td:last-child { text-align: right; }
 .tabla-usuarios td:last-child .mini-btn { margin: 2px 0 2px 4px; }
+/* Con la nube: rol completo y botones uno debajo del otro, sin cortarse */
+.tabla-usuarios.nube th:nth-child(1), .tabla-usuarios.nube td:nth-child(1) { width: 38%; }
+.tabla-usuarios.nube th:nth-child(2), .tabla-usuarios.nube td:nth-child(2) { width: 24%; }
+.tabla-usuarios.nube th:nth-child(3), .tabla-usuarios.nube td:nth-child(3) { width: 14%; }
+.tabla-usuarios.nube td:last-child .mini-btn { display: block; width: 100%; margin: 3px 0; white-space: nowrap; }
 .tabla-usuarios th {
   text-align: left; font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase;
   color: #9A7B3F; padding: 6px 8px; border-bottom: 1px solid #F0DDD3;

@@ -731,13 +731,13 @@
         <td><strong>${esc(u.nombre)}</strong><br><span style="color:#8A7A73; font-size:10.5px;">${esc(u.usuario)}${u.dni ? ' · DNI ' + esc(u.dni) : ''}${u.cop ? ' · COP ' + esc(u.cop) : ''}</span></td>
         <td><span class="etiqueta-rol rol-${esc(u.rol)}">${ROLES[u.rol] ? ROLES[u.rol].nombre : esc(u.rol)}</span></td>
         <td style="font-size:10.5px; color:#8A7A73;">${u.activo ? 'Activa' : 'Desactivada'}</td>
-        <td style="text-align:right; white-space:nowrap;">${u.id === sesion.id ? '' : `
+        <td>${u.id === sesion.id ? '' : `
           <button class="mini-btn" data-accion="clave" data-id="${esc(u.id)}">Reiniciar clave</button>
           <button class="mini-btn" data-accion="estado" data-id="${esc(u.id)}">${u.activo ? 'Desactivar' : 'Activar'}</button>`}</td>
       </tr>`).join('');
     $('usuarios-tabla').innerHTML = `
       <p style="font-size:12px; color:#8A7A73; margin:0 0 10px;">Cuentas de la clínica en la nube: sirven en todas las computadoras. Para crearlas o cambiarlas se necesita internet.</p>
-      <table class="tabla-usuarios">
+      <table class="tabla-usuarios nube">
         <thead><tr><th>Usuario</th><th>Rol</th><th>Estado</th><th></th></tr></thead>
         <tbody>${filas || '<tr><td colspan="4">Todavía no se descargó el personal. Revisa el internet.</td></tr>'}</tbody>
       </table>`;
@@ -747,6 +747,7 @@
     ['usuarios-exportar'].forEach(id => { const b = $(id); if (b) b.style.display = 'none'; });
     const imp = $('usuarios-importar');
     if (imp) { const etiqueta = imp.closest('label'); (etiqueta || imp).style.display = 'none'; }
+    const nota = $('usuarios-nota'); if (nota) nota.style.display = 'none';
     $('usuarios-modal').style.display = 'flex';
   }
 
