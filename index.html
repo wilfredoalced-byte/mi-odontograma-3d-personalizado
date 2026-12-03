@@ -870,6 +870,35 @@
     }
     .modal-btns button[onclick*="ghl"]:hover, .modal-btns button[onclick*="GHL"]:hover { border-color: var(--oro) !important; }
   </style>
+  <script>
+    // Modo nube: apagado salvo que este equipo lo tenga encendido (se enciende con ?nube=1 y se apaga con ?nube=0).
+    // Apagado, la aplicación no carga nada de la nube y funciona exactamente como siempre.
+    (function () {
+      var activo = false;
+      try {
+        var p = new URLSearchParams(location.search), q = p.get('nube');
+        if (q === '1') localStorage.setItem('fassiara-modo-nube', '1');
+        if (q === '0') localStorage.removeItem('fassiara-modo-nube');
+        if (q !== null) { p.delete('nube'); history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '') + location.hash); }
+        activo = localStorage.getItem('fassiara-modo-nube') === '1';
+      } catch (e) { activo = false; }
+      window.FASSIARA_MODO_NUBE = activo;
+      if (activo) {
+        var cargar = function (src) {
+          return new Promise(function (ok, mal) {
+            var el = document.createElement('script');
+            el.src = src; el.onload = ok;
+            el.onerror = function () { mal(new Error('No se pudo cargar ' + src)); };
+            document.head.appendChild(el);
+          });
+        };
+        window.FASSIARA_NUBE_LISTA = cargar('./nube/supabase.js')
+          .then(function () { return cargar('./nube/nube.js'); })
+          .then(function () { return window.FassiaraNube; });
+        window.FASSIARA_NUBE_LISTA.catch(function (e) { console.error('[Fassiara] No se pudo cargar el módulo de nube', e); });
+      }
+    })();
+  </script>
   <script src="./auth.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>

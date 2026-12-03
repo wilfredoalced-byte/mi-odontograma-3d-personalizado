@@ -108,22 +108,59 @@
 
   const comoPromesa = (pet) => new Promise((ok, mal) => { pet.onsuccess = () => ok(pet.result); pet.onerror = () => mal(pet.error); });
 
-  async function leer(tabla, id) {
+  // ------------------------------------------------------------ nube (opcional)
+  // Con el modo nube encendido en este equipo, las filas viven en la base sincronizada
+  // (nube/nube.js) y los archivos siguen guardándose aquí hasta subirse.
+  // Apagado (lo normal), todo funciona como siempre, solo con IndexedDB.
+  let nubeConectada = false;
+  async function nube() {
+    if (!window.FASSIARA_MODO_NUBE) return null;
+    let n = null;
+    try { n = await window.FASSIARA_NUBE_LISTA; } catch (e) { n = null; }
+    if (!n || !n.lista()) throw new ErrorDatos('La conexión con la nube no está abierta. Vuelve a ingresar.');
+    if (!nubeConectada) {
+      n.usarArchivosLocales({ leer: async (id) => { const a = await leerLocal('archivos', id); return a ? a.blob : null; } });
+      nubeConectada = true;
+    }
+    return n;
+  }
+
+  async function leerLocal(tabla, id) {
     if (id == null) return null;
     const bd = await abrir();
     return (await comoPromesa(bd.transaction(tabla).objectStore(tabla).get(id))) || null;
   }
+  async function leer(tabla, id) {
+    if (id == null) return null;
+    const n = tabla === 'archivos' ? null : await nube();
+    if (n) return n.leer(tabla, id);
+    return leerLocal(tabla, id);
+  }
   async function todos(tabla) {
+    const n = tabla === 'archivos' ? null : await nube();
+    if (n) return n.todos(tabla);
     const bd = await abrir();
     return comoPromesa(bd.transaction(tabla).objectStore(tabla).getAll());
   }
   async function porIndice(tabla, indice, valor) {
+    const n = tabla === 'archivos' ? null : await nube();
+    if (n) return n.porIndice(tabla, indice, valor);
     const bd = await abrir();
     return comoPromesa(bd.transaction(tabla).objectStore(tabla).index(indice).getAll(valor));
   }
 
   // Escribe varias filas en una sola transacción y deja la auditoría en la misma
   async function escribir(filas, auditorias) {
+    const n = await nube();
+    if (n) {
+      // El archivo se guarda primero en este equipo; la fila del documento lo pone en cola para subirlo
+      const archivos = filas.filter(f => f.tabla === 'archivos');
+      if (archivos.length) await escribirLocal(archivos, []);
+      return n.escribir(filas.filter(f => f.tabla !== 'archivos'), auditorias);
+    }
+    return escribirLocal(filas, auditorias);
+  }
+  async function escribirLocal(filas, auditorias) {
     const bd = await abrir();
     const tablas = [...new Set([...filas.map(f => f.tabla), ...(auditorias.length ? ['auditoria'] : [])])];
     return new Promise((ok, mal) => {
@@ -681,7 +718,12 @@
       if (!d) throw new ErrorDatos('El documento no existe.');
       if (d.tipo !== 'foto_paciente') exigir('expediente', 'ver documentos clínicos');
       const a = await leer('archivos', documentoId);
-      return a ? a.blob : null;
+      if (a) return a.blob;
+      // Con la nube: si lo subió otro equipo, se descarga una vez y queda guardado aquí
+      const n = await nube();
+      const blob = n ? await n.descargarArchivo(d) : null;
+      if (blob) await escribirLocal([{ tabla: 'archivos', fila: { id: documentoId, blob } }], []);
+      return blob;
     },
 
     async archivar(documentoId) {
@@ -781,6 +823,7 @@
     calcularResumen, fdiValido, normalizar,
     ESTADOS_PACIENTE, ESTADOS_TRATAMIENTO, ESTADOS_DIAGNOSTICO, TIPOS_DOCUMENTO, SUPERFICIES,
     ErrorDatos,
-    disponible: () => abrir().then(() => true, () => false),
+    disponible: () => abrir().then(() => (window.FASSIARA_MODO_NUBE ? nube().then(() => true, () => false) : true), () => false),
+    modoNube: () => !!window.FASSIARA_MODO_NUBE,
   });
 })();

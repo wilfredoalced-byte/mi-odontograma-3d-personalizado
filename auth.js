@@ -44,6 +44,11 @@
   let sesion = null;          // { id, usuario, nombre, rol, desde }
   let ultimaActividad = Date.now();
 
+  // Modo nube (opcional, apagado por defecto): las cuentas son las de la clínica en la nube
+  // y nube/nube.js se encarga del ingreso. Apagado, todo sigue siendo de este equipo.
+  const NUBE = window.FASSIARA_MODO_NUBE === true;
+  const moduloNube = () => window.FASSIARA_NUBE_LISTA || Promise.reject(new Error('sin módulo'));
+
   // ---------------------------------------------------------------- utilidades
   const $ = (id) => document.getElementById(id);
   const hoy = () => new Date().toISOString();
@@ -112,9 +117,9 @@
   window.puede = puede;
   window.sesionActual = () => (sesion ? { ...sesion } : null);
   // Personal de la clínica, sin claves ni datos de acceso: para elegir el odontólogo responsable
-  window.usuariosClinica = () => (sesion ? leerDatos().usuarios
+  window.usuariosClinica = () => (!sesion ? [] : NUBE ? (window.FassiaraNube ? window.FassiaraNube.usuarios() : []) : leerDatos().usuarios
     .filter(u => u.activo !== false)
-    .map(u => ({ id: u.id, nombre: u.nombre, rol: u.rol, cop: u.cop || '', especialidad: u.especialidad || '' })) : []);
+    .map(u => ({ id: u.id, nombre: u.nombre, rol: u.rol, cop: u.cop || '', especialidad: u.especialidad || '' })));
 
   function aplicarPermisos() {
     const b = document.body;
@@ -147,12 +152,20 @@
     } catch (e) { /* sin almacenamiento */ }
   }
 
-  function recuperarSesion() {
+  function sesionGuardada() {
     try {
       const crudo = sessionStorage.getItem(CLAVE_SESION) || localStorage.getItem(CLAVE_SESION);
       if (!crudo) return null;
       const s = JSON.parse(crudo);
       if (s.recordar && s.hasta && Date.now() > s.hasta) return null;
+      return s;
+    } catch (e) { return null; }
+  }
+
+  function recuperarSesion() {
+    try {
+      const s = sesionGuardada();
+      if (!s) return null;
       const d = leerDatos();
       const u = d.usuarios.find(u => u.id === s.id && u.activo);
       return u ? { id: u.id, usuario: u.usuario, nombre: u.nombre, rol: u.rol, desde: s.desde || hoy() } : null;
@@ -163,6 +176,8 @@
     if (sesion) anotar('salida', porInactividad ? 'Cierre por inactividad' : 'Cierre de sesión');
     sesion = null;
     try { sessionStorage.removeItem(CLAVE_SESION); localStorage.removeItem(CLAVE_SESION); } catch (e) {}
+    // Los cambios sin subir quedan guardados en este equipo y suben la próxima vez que entre esa persona
+    if (NUBE && window.FassiaraNube) window.FassiaraNube.cerrar();
     document.body.classList.remove('rol-administrador', 'rol-doctor', 'rol-recepcion');
     mostrarAcceso(porInactividad ? 'La sesión se cerró por inactividad. Vuelve a ingresar.' : '');
   }
@@ -209,7 +224,7 @@
   // ---------------------------------------------------------------- pantallas
   function pantallaAcceso() {
     const d = leerDatos();
-    const primerUso = d.usuarios.length === 0;
+    const primerUso = !NUBE && d.usuarios.length === 0;
     return `
       <div class="acceso-escena">
 
@@ -264,7 +279,9 @@
 
           <div class="acceso-tarjeta">
             ${primerUso ? formPrimerUso() : formIngreso()}
-            <p class="acceso-pie">${ICO.escudo}<span>Las claves se guardan cifradas y los datos de los pacientes no salen de este equipo.</span></p>
+            <p class="acceso-pie">${ICO.escudo}<span>${NUBE
+              ? 'Cuenta de la clínica. Los datos se guardan en la nube de Fassiara y también en este equipo para trabajar sin internet.'
+              : 'Las claves se guardan cifradas y los datos de los pacientes no salen de este equipo.'}</span></p>
           </div>
 
           <p class="forma-pie">¿Problemas para entrar? El administrador de la clínica reinicia tu clave desde su cuenta.</p>
@@ -280,10 +297,10 @@
     <div class="acceso-error" id="acceso-error"></div>
     <form id="form-ingreso" autocomplete="on" novalidate>
       <div class="campo">
-        <label for="acceso-usuario">Usuario</label>
+        <label for="acceso-usuario">${NUBE ? 'Usuario o correo' : 'Usuario'}</label>
         <div class="caja">
           <span class="ico-campo">${ICO.usuario}</span>
-          <input id="acceso-usuario" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="tu.usuario" required>
+          <input id="acceso-usuario" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="${NUBE ? 'tu.usuario o correo' : 'tu.usuario'}" required>
         </div>
       </div>
       <div class="campo">
@@ -597,7 +614,25 @@
   }
 
   // ---------------------------------------------------------------- ingreso
+  // Ingreso con la cuenta de la nube; sin internet, con la verificación guardada en este equipo
+  async function intentarIngresoNube(usuario, clave, recordar) {
+    let N;
+    try { N = await moduloNube(); } catch (e) { return { ok: false, mensaje: 'No se pudo cargar la conexión con la nube. Revisa el internet y recarga la página.' }; }
+    const r = await N.ingresar(usuario, clave);
+    if (!r.ok) { anotar('fallo', r.mensaje, usuario || '—'); return r; }
+    try { await N.abrir(r.sesion); }
+    catch (e) { return { ok: false, mensaje: 'No se pudo abrir la base de datos de este equipo: ' + e.message }; }
+    sesion = { ...r.sesion, desde: hoy() };
+    guardarSesion(recordar);
+    anotar('ingreso', ROLES[sesion.rol].nombre + (r.sinConexion ? ' · sin internet' : ' · nube'));
+    ocultarAcceso();
+    aplicarPermisos();
+    dibujarChip();
+    return { ok: true, sinConexion: !!r.sinConexion };
+  }
+
   async function intentarIngreso(usuario, clave, recordar) {
+    if (NUBE) return intentarIngresoNube(usuario, clave, recordar);
     const d = leerDatos();
     const u = d.usuarios.find(x => x.usuario.toLowerCase() === String(usuario).toLowerCase());
 
@@ -687,8 +722,59 @@
     return usuario;
   }
 
+  // Con la nube, el personal es el de la clínica en la nube: el administrador lo da de alta y lo administra aquí
+  function abrirUsuariosNube() {
+    const lista = window.FassiaraNube ? window.FassiaraNube.personal() : [];
+    const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const filas = lista.map(u => `
+      <tr class="${u.activo ? '' : 'inactivo'}">
+        <td><strong>${esc(u.nombre)}</strong><br><span style="color:#8A7A73; font-size:10.5px;">${esc(u.usuario)}${u.dni ? ' · DNI ' + esc(u.dni) : ''}${u.cop ? ' · COP ' + esc(u.cop) : ''}</span></td>
+        <td><span class="etiqueta-rol rol-${esc(u.rol)}">${ROLES[u.rol] ? ROLES[u.rol].nombre : esc(u.rol)}</span></td>
+        <td style="font-size:10.5px; color:#8A7A73;">${u.activo ? 'Activa' : 'Desactivada'}</td>
+        <td style="text-align:right; white-space:nowrap;">${u.id === sesion.id ? '' : `
+          <button class="mini-btn" data-accion="clave" data-id="${esc(u.id)}">Reiniciar clave</button>
+          <button class="mini-btn" data-accion="estado" data-id="${esc(u.id)}">${u.activo ? 'Desactivar' : 'Activar'}</button>`}</td>
+      </tr>`).join('');
+    $('usuarios-tabla').innerHTML = `
+      <p style="font-size:12px; color:#8A7A73; margin:0 0 10px;">Cuentas de la clínica en la nube: sirven en todas las computadoras. Para crearlas o cambiarlas se necesita internet.</p>
+      <table class="tabla-usuarios">
+        <thead><tr><th>Usuario</th><th>Rol</th><th>Estado</th><th></th></tr></thead>
+        <tbody>${filas || '<tr><td colspan="4">Todavía no se descargó el personal. Revisa el internet.</td></tr>'}</tbody>
+      </table>`;
+    $('usuarios-tabla').querySelectorAll('button[data-accion]').forEach(b => {
+      b.onclick = () => accionUsuarioNube(b.dataset.accion, b.dataset.id);
+    });
+    ['usuarios-exportar'].forEach(id => { const b = $(id); if (b) b.style.display = 'none'; });
+    const imp = $('usuarios-importar');
+    if (imp) { const etiqueta = imp.closest('label'); (etiqueta || imp).style.display = 'none'; }
+    $('usuarios-modal').style.display = 'flex';
+  }
+
+  async function accionUsuarioNube(accion, id) {
+    const N = window.FassiaraNube;
+    const u = N && N.personal().find(x => x.id === id);
+    if (!u) return;
+    try {
+      if (accion === 'estado') {
+        await N.actualizarUsuario(id, { activo: !u.activo });
+        anotar(u.activo ? 'baja' : 'alta', `${u.activo ? 'Desactivada' : 'Activada'} la cuenta de ${u.nombre} (nube)`);
+      } else if (accion === 'clave') {
+        const nueva = prompt(`Nueva clave para ${u.nombre} (mínimo 8, con letras y números).
+Entrégasela y pídele que la cambie al entrar.`);
+        if (!nueva) return;
+        const problema = validarClave(nueva);
+        if (problema) { alert(problema); return; }
+        await N.reiniciarClave(id, nueva);
+        anotar('clave', `Clave reiniciada para ${u.nombre} (nube)`);
+        alert(`Listo. Entrega esta clave a ${u.nombre}.`);
+      }
+    } catch (e) { alert(e.message); }
+    abrirUsuariosNube();
+  }
+
   function abrirUsuarios() {
     if (!puede('usuarios')) return;
+    if (NUBE) return abrirUsuariosNube();
     const d = leerDatos();
     const filas = d.usuarios.map(u => `
       <tr class="${u.activo ? '' : 'inactivo'}">
@@ -876,6 +962,26 @@
       const problema = validarClave(clave);
       if (problema) { $('alta-error').textContent = problema; $('alta-error').classList.add('visible'); return; }
       try {
+        if (NUBE) {
+          const boton = $('form-alta').querySelector('button[type="submit"]');
+          if (boton) boton.disabled = true;
+          try {
+            await (await moduloNube()).crearUsuario({
+              nombre: $('alta-nombre').value.trim(),
+              usuario: $('alta-usuario').value.trim().toLowerCase(),
+              dni: $('alta-dni').value.trim(),
+              telefono: $('alta-telefono').value.trim(),
+              rol: $('alta-rol').value,
+              cop: $('alta-cop').value.trim(),
+              especialidad: $('alta-especialidad').value.trim(),
+              clave,
+            });
+          } finally { if (boton) boton.disabled = false; }
+          anotar('alta', `${ROLES[$('alta-rol').value].nombre}: ${$('alta-nombre').value.trim()} (nube)`);
+          $('alta-modal').style.display = 'none';
+          abrirUsuarios();
+          return;
+        }
         await crearUsuario({
           nombre: $('alta-nombre').value.trim(),
           usuario: $('alta-usuario').value.trim(),
@@ -903,6 +1009,14 @@
       if (nueva !== $('clave-nueva2').value) { err.textContent = 'Las dos claves nuevas no coinciden.'; err.classList.add('visible'); return; }
       const problema = validarClave(nueva);
       if (problema) { err.textContent = problema; err.classList.add('visible'); return; }
+      if (NUBE) {
+        try { await (await moduloNube()).cambiarClave(actual, nueva); }
+        catch (ex) { err.textContent = ex.message; err.classList.add('visible'); return; }
+        anotar('clave', 'Cambió su propia clave (nube)');
+        $('clave-modal').style.display = 'none';
+        alert('Clave actualizada.');
+        return;
+      }
       const d = leerDatos();
       const u = d.usuarios.find(x => x.id === sesion.id);
       if (!u || await derivar(actual, u.sal, u.iteraciones) !== u.hash) {
@@ -937,8 +1051,39 @@
     });
   }
 
+  async function arrancarNube() {
+    let N = null;
+    try { N = await moduloNube(); } catch (e) { N = null; }
+    if (!N) { mostrarAcceso('No se pudo cargar la conexión con la nube. Revisa el internet y recarga la página.'); return; }
+    // Si el administrador cambia el rol o desactiva la cuenta, se aplica al sincronizar
+    window.addEventListener('fassiara:nube-perfil', (e) => {
+      const p = e.detail || {};
+      if (!sesion || p.id !== sesion.id) return;
+      if (!p.activo) { cerrarSesion(false); error('Tu cuenta fue desactivada por el administrador.'); return; }
+      sesion = { ...sesion, rol: p.rol, nombre: p.nombre };
+      guardarSesion(!!(sesionGuardada() || {}).recordar);
+      aplicarPermisos();
+      dibujarChip();
+    });
+    const s = sesionGuardada();
+    const r = s && N.recuperar(s.id);
+    if (r) {
+      try {
+        await N.abrir(r);
+        sesion = { ...r, desde: s.desde || hoy() };
+        ocultarAcceso();
+        aplicarPermisos();
+        dibujarChip();
+        anotar('ingreso', 'Sesión recuperada en este equipo · nube');
+        return;
+      } catch (e) { /* se pide ingresar de nuevo */ }
+    }
+    mostrarAcceso('');
+  }
+
   function arrancar() {
     conectarVentanas();
+    if (NUBE) { arrancarNube(); return; }
     sesion = recuperarSesion();
     if (sesion) {
       ocultarAcceso();

@@ -3,7 +3,7 @@
 // Estrategia: la página y las librerías se sirven de caché y se refrescan en segundo plano;
 // los modelos 3D (grandes y que no cambian) se guardan la primera vez que se usan.
 
-const VERSION = 'fassiara-odontograma-v14';
+const VERSION = 'fassiara-odontograma-v16';
 const ESENCIALES = [
   './',
   './index.html',
@@ -11,6 +11,8 @@ const ESENCIALES = [
   './auth.js',
   './auth.css',
   './datos.js',
+  './nube/supabase.js',
+  './nube/nube.js',
   './pacientes.js',
   './pacientes.css',
   './logo-fassiara.png',
@@ -53,6 +55,9 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   const esModelo = /\.(glb|json|woff2)$/.test(url.pathname);
   const esLibreria = /cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|gstatic\.com/.test(url.host);
+
+  // La nube (Supabase) va siempre directo: nunca se sirve de caché ni se reemplaza por la página
+  if (url.origin !== self.location.origin && !esLibreria) return;
 
   // Modelos y librerías: primero la caché (no cambian y pesan)
   if (esModelo || esLibreria) {
